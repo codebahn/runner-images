@@ -10,8 +10,14 @@ fail() {
 	exit 1
 }
 
+# act and forgejo-runner start the job container once and run every step with
+# `docker exec`, which sees the image's ENV and nothing an ENTRYPOINT exports.
+# Mirror that so the contract is checked on the path steps actually take.
+CONTAINER="$(docker run -d --rm --entrypoint tail "$IMAGE" -f /dev/null)"
+trap 'docker rm -f "$CONTAINER" >/dev/null 2>&1' EXIT
+
 run() {
-	docker run --rm "$IMAGE" bash -c "$1"
+	docker exec "$CONTAINER" bash -c "$1"
 }
 
 # Derive expected ImageOS from the image tag (e.g. ":24.04" -> "ubuntu24").
