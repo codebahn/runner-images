@@ -17,3 +17,4 @@ RUN bash /opt/installers/install-docker.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION
 RUN bash /opt/installers/install-git.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
 RUN bash /opt/installers/install-go.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
 RUN bash /opt/installers/install-node.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
+RUN bash /opt/installers/install-yq.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
