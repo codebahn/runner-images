@@ -27,6 +27,15 @@ There is no `:latest` tag; pick a version explicitly.
 
 All versions land under `/opt/hostedtoolcache/<tool>/<version>/x64`, matching the layout `actions/setup-*` expects.
 
+## Building locally
+
+`IMAGE_OS` is the `ImageOS` value `actions/setup-*` read; the build refuses a value that does not match the Ubuntu major.
+
+```bash
+docker build ubuntu --build-arg UBUNTU_VERSION=26.04 --build-arg IMAGE_OS=ubuntu26 -t runner-images/ubuntu:26.04
+ubuntu/test.sh runner-images/ubuntu:26.04
+```
+
 ## Updating pins
 
 Regenerate the Go and Node version:sha256 pairs with:

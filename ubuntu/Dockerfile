@@ -43,16 +43,15 @@ RUN mkdir -p /opt/hostedtoolcache /github
 ENV AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache
 ENV RUNNER_TOOL_CACHE=/opt/hostedtoolcache
 
-# ImageOS derives from UBUNTU_VERSION's major component (e.g. 24.04 -> ubuntu24).
-# ENV values can't do shell substring expansion, and the S6 contract test runs
-# `docker run image bash -c "..."`, which passes its command as arguments to
-# ENTRYPOINT rather than replacing it. So we compute ImageOS once at build
-# time into an entrypoint script that exports it before exec'ing the command.
-RUN major="${UBUNTU_VERSION%%.*}" && \
-    printf 'AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache\nRUNNER_TOOL_CACHE=/opt/hostedtoolcache\nImageOS=ubuntu%s\n' "$major" >> /etc/environment && \
-    printf '#!/bin/sh\nexport ImageOS=ubuntu%s\nexec "$@"\n' "$major" > /usr/local/bin/ci-entrypoint.sh && \
-    chmod +x /usr/local/bin/ci-entrypoint.sh
-ENTRYPOINT ["/usr/local/bin/ci-entrypoint.sh"]
+# ImageOS is ubuntu<major> (24.04 -> ubuntu24). ENV cannot derive it from
+# UBUNTU_VERSION, so the build passes it explicitly; the guard keeps the two in
+# step. It must be ENV, not an entrypoint export: runner steps run via
+# `docker exec` and only see the image environment.
+ARG IMAGE_OS
+RUN test "${IMAGE_OS}" = "ubuntu${UBUNTU_VERSION%%.*}" || \
+    { echo "IMAGE_OS=${IMAGE_OS} does not match UBUNTU_VERSION=${UBUNTU_VERSION}" >&2; exit 1; }
+ENV ImageOS=${IMAGE_OS}
+RUN printf 'AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache\nRUNNER_TOOL_CACHE=/opt/hostedtoolcache\nImageOS=%s\n' "${IMAGE_OS}" >> /etc/environment
 CMD ["bash"]
 
 # Known github.com SSH host keys, so actions using git+ssh don't prompt.
