@@ -32,7 +32,7 @@ fi
 
 # toolcache layout with .complete markers
 for tool in go node; do
-  if run "test -f /opt/hostedtoolcache/$tool/*/$ARCH/.complete" 2>/dev/null; then
+  if run "compgen -G '/opt/hostedtoolcache/$tool/*/$ARCH/.complete' >/dev/null" 2>/dev/null; then
     pass "toolcache $tool has .complete marker for $ARCH"
   else
     fail "toolcache $tool has .complete marker for $ARCH"
