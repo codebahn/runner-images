@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 env:
@@ -88,3 +88,30 @@ jobs:
             ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}-${{ steps.meta.outputs.date }}
             ${{ env.SCW_IMAGE }}:${{ matrix.scw_tag }}
             ${{ env.SCW_IMAGE }}:${{ matrix.scw_tag }}-${{ steps.meta.outputs.date }}
+
+      - name: Generate inventory
+        if: github.event_name != 'pull_request'
+        run: bash ubuntu/scripts/generate-inventory.sh test:${{ matrix.ubuntu }} ${{ matrix.ubuntu }}
+
+      - name: Commit inventory
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "inventory/ubuntu-${{ matrix.ubuntu }}.txt"
+          if git diff --cached --quiet; then
+            echo "No inventory changes"
+            exit 0
+          fi
+          git commit -m "chore: update inventory for ubuntu-${{ matrix.ubuntu }}"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              break
+            fi
+            echo "push failed, retrying ($attempt)"
+            sleep $((attempt * 5))
+          done
