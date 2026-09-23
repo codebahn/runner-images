@@ -15,3 +15,4 @@ ENV AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache \
 RUN bash /opt/installers/install-base.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
 RUN bash /opt/installers/install-docker.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
 RUN bash /opt/installers/install-git.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
+RUN bash /opt/installers/install-go.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
