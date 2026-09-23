@@ -56,22 +56,22 @@
         {
           "version": "22.23.2",
           "sha256": {
-            "x64": "d60acfe00a2932254bb0ad20e01b0d74397a0875595de719654b214f4b03f307",
-            "arm64": "fff4078c5def658577f92c88db7db3bc0072924bfb93fe52c1e744a54e94abb8"
+            "x64": "b294a556e639d64338823920e5866c21c02741742d2e1529ee1a225c1ec9252a",
+            "arm64": "013b59cfd2819703a6f4a14ab891fc46fc2a4e3f5bcd92de3fb4929b43e35b30"
           }
         },
         {
           "version": "24.21.0",
           "sha256": {
-            "x64": "fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6",
-            "arm64": "6ad1325edbdb5649c379b75a237147a666c95d4f9ae8d340fef2d1575d289ad2"
+            "x64": "6e1db87ef58b8819e5d5402eff1536491b18edd8eb7bee5ef7897876e88dc5ff",
+            "arm64": "724282c3b43aec998aa9527380465b45d229e021b58035f5f4f63095eabfe5d5"
           }
         },
         {
           "version": "26.10.0",
           "sha256": {
-            "x64": "ca70e9e349de048b9522abb3adc05b3bd6f43c5ffd3ec57916c7da292f59f022",
-            "arm64": "7a6353f63eb3d04765004b4adf172616243e4522434635cb1d26288658b04ab5"
+            "x64": "cb5c9ce9c80d7b8821e3a258543c71b939138cf17c74d5cc44bbe85d6dbc5ad8",
+            "arm64": "423a41bff8e2a2fa15e702fefe2919ef95823b2378744daccb8439302534b44f"
           }
         }
       ]
