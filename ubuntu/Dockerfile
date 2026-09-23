@@ -13,3 +13,4 @@ ENV AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache \
     ImageOS=${IMAGE_OS}
 
 RUN bash /opt/installers/install-base.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
+RUN bash /opt/installers/install-docker.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
