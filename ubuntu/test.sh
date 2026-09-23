@@ -14,13 +14,19 @@ run() {
 	docker run --rm "$IMAGE" bash -c "$1"
 }
 
-# ImageOS must match ubuntu<major>, e.g. ubuntu24 for 24.04.
+# Derive expected ImageOS from the image tag (e.g. ":24.04" -> "ubuntu24").
+tag="${IMAGE##*:}"
+expected_major="${tag%%.*}"
+expected_image_os="ubuntu${expected_major}"
+
+# ImageOS must match the exact expected value, not just a loose prefix.
 image_os="$(run 'echo "$ImageOS"')"
-[ -n "$image_os" ] || fail "ImageOS is not set"
-case "$image_os" in
-ubuntu*) ;;
-*) fail "ImageOS='$image_os' does not match ubuntu<major>" ;;
-esac
+[ "$image_os" = "$expected_image_os" ] || fail "ImageOS='$image_os', want '$expected_image_os'"
+
+# /etc/environment must carry ImageOS for act/act_runner, which source it
+# instead of invoking the image's ENTRYPOINT.
+env_image_os="$(run 'grep "^ImageOS=" /etc/environment | cut -d= -f2')"
+[ "$env_image_os" = "$expected_image_os" ] || fail "/etc/environment ImageOS='$env_image_os', want '$expected_image_os'"
 
 # Toolcache env vars.
 agent_toolsdir="$(run 'echo "$AGENT_TOOLSDIRECTORY"')"

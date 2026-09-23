@@ -16,6 +16,7 @@ ARG UBUNTU_VERSION
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Shim layer: base OS tooling every job-level action expects.
+# libatomic1: Node.js official linux-x64 binaries link libatomic.so.1.
 RUN apt-get update && \
     apt-get install --no-install-recommends -y \
         ca-certificates \
