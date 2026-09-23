@@ -4,7 +4,8 @@
 set -uo pipefail
 
 IMAGE="${1:?usage: yq.sh <image:tag>}"
-TOOLSET="$(dirname "$0")/../toolsets/ubuntu-24.04.json"
+UBUNTU_VERSION="${IMAGE#*:}"
+TOOLSET="$(dirname "$0")/../toolsets/ubuntu-${UBUNTU_VERSION}.json"
 FAILED=0
 
 pass() { printf 'PASS: %s\n' "$1"; }

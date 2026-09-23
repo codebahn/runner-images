@@ -31,7 +31,7 @@ while IFS= read -r entry; do
   tar -xzf "$tarball" --strip-components=1 -C "$dest"
   rm -f "$tarball"
 
-  touch "$dest/.complete"
+  touch "${dest}.complete"
 
   if [[ "$version" == "$DEFAULT_MAJOR".* ]]; then
     for bin in "$dest"/bin/*; do

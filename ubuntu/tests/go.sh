@@ -5,7 +5,8 @@
 set -uo pipefail
 
 IMAGE="${1:?usage: go.sh <image:tag>}"
-TOOLSET="$(dirname "$0")/../toolsets/ubuntu-24.04.json"
+UBUNTU_VERSION="${IMAGE#*:}"
+TOOLSET="$(dirname "$0")/../toolsets/ubuntu-${UBUNTU_VERSION}.json"
 FAILED=0
 
 pass() { printf 'PASS: %s\n' "$1"; }
@@ -30,7 +31,7 @@ mapfile -t versions < <(jq -r '.toolcache[] | select(.name=="go") | .versions[].
 for version in "${versions[@]}"; do
   dir="/opt/hostedtoolcache/go/$version/$ARCH"
 
-  if run "test -f '$dir/.complete'" 2>/dev/null; then
+  if run "test -f '${dir}.complete'" 2>/dev/null; then
     pass "go $version has .complete marker for $ARCH"
   else
     fail "go $version has .complete marker for $ARCH"

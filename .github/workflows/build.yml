@@ -51,7 +51,9 @@ jobs:
 
       - name: Log in to Scaleway
         if: github.event_name != 'pull_request'
-        run: echo "${{ secrets.SCW_SECRET_KEY }}" | docker login "$SCW_REGISTRY" -u nologin --password-stdin
+        env:
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+        run: echo "$SCW_SECRET_KEY" | docker login "$SCW_REGISTRY" -u nologin --password-stdin
 
       - name: Set date tag
         id: meta
@@ -109,9 +111,9 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch origin main
             git rebase origin/main
-            if git push origin HEAD:main; then
-              break
-            fi
+            git push origin HEAD:main && exit 0
             echo "push failed, retrying ($attempt)"
             sleep $((attempt * 5))
           done
+          echo "all push attempts failed" >&2
+          exit 1
