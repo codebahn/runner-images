@@ -1,0 +1,63 @@
+name: Bump toolcache versions
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bump go/node versions
+        run: bash ubuntu/scripts/bump-versions.sh ubuntu/toolsets/*.json
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
+        if: steps.diff.outputs.changed == 'true'
+        with:
+          platforms: linux/arm64
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.diff.outputs.changed == 'true'
+
+      - name: Build and test bumped images
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          for entry in "24.04:noble:ubuntu24" "26.04:resolute:ubuntu26"; do
+            IFS=: read -r version codename image_os <<< "$entry"
+            docker buildx build --build-arg UBUNTU_VERSION="$version" --build-arg CODENAME="$codename" --build-arg IMAGE_OS="$image_os" --load -t "test:$version" ubuntu/
+            bash ubuntu/tests/contract.sh "test:$version"
+          done
+
+      - name: Open pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          branch="bump-toolcache-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add ubuntu/toolsets
+          git commit -m "chore: bump toolcache versions"
+          git push origin "$branch"
+          gh pr create \
+            --title "chore: bump toolcache versions" \
+            --body "Automated version bump. Build and contract tests passed in this run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --base main \
+            --head "$branch"
