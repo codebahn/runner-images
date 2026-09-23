@@ -86,4 +86,17 @@ else
   fail "git safe.directory '*' set system-wide"
 fi
 
+# SSH known_hosts (github.com + codebahn.net)
+known_hosts=$(run 'cat /etc/ssh/ssh_known_hosts 2>/dev/null' || true)
+if echo "$known_hosts" | grep -q 'github\.com'; then
+  pass "ssh known_hosts contains github.com"
+else
+  fail "ssh known_hosts contains github.com"
+fi
+if echo "$known_hosts" | grep -q 'codebahn\.net'; then
+  pass "ssh known_hosts contains codebahn.net"
+else
+  fail "ssh known_hosts contains codebahn.net"
+fi
+
 exit "$FAILED"

@@ -34,8 +34,12 @@ for toolset in "$@"; do
   }
 
   for tool in go node; do
-    ours=$(jq -r --arg t "$tool" '.toolcache[] | select(.name==$t) | .versions[].version | split(".")[0]' "$toolset" | sort -u)
-    theirs=$(jq -r --arg t "$tool" '.toolcache[] | select(.name==$t) | .versions[]? | split(".")[0]' <<<"$upstream" | sort -u)
+    case "$tool" in
+      go) slice='split(".")[0:2] | join(".")' ;;
+      *)  slice='split(".")[0]' ;;
+    esac
+    ours=$(jq -r --arg t "$tool" ".toolcache[] | select(.name==\$t) | .versions[].version | $slice" "$toolset" | sort -u)
+    theirs=$(jq -r --arg t "$tool" ".toolcache[] | select(.name==\$t) | .versions[]? | $slice" <<<"$upstream" | sort -u)
     only_theirs=$(comm -13 <(echo "$ours") <(echo "$theirs"))
     if [[ -n "$only_theirs" ]]; then
       report+=$'\n'"- \`$toolset\`: GitHub tracks $tool $(echo "$only_theirs" | tr '\n' ' ')we don't"
