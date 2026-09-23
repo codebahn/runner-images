@@ -6,7 +6,10 @@ ARG UBUNTU_VERSION
 ARG IMAGE_OS
 
 COPY toolsets/ /opt/toolsets/
+COPY installers/ /opt/installers/
 
 ENV AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache \
     RUNNER_TOOL_CACHE=/opt/hostedtoolcache \
     ImageOS=${IMAGE_OS}
+
+RUN bash /opt/installers/install-base.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
