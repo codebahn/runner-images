@@ -2,22 +2,16 @@ name: Build runner images
 
 on:
   pull_request:
-  schedule:
-    - cron: "0 4 * * 1"
   workflow_dispatch:
-    inputs:
-      channel:
-        description: 'Release channel'
-        default: 'beta'
-        type: choice
-        options:
-          - beta
-          - stable
 
 env:
   GHCR_IMAGE: ghcr.io/codebahn/runner-images/ubuntu
   SCW_REGISTRY: rg.fr-par.scw.cloud
   SCW_IMAGE: rg.fr-par.scw.cloud/codebahn-runner/ubuntu
+  # Beta gate: every published tag carries this suffix on both registries, so
+  # nothing touches the production tags the fork resolves. Clear it at cutover
+  # (see README, Tags).
+  TAG_SUFFIX: -beta
 
 jobs:
   build:
@@ -28,15 +22,17 @@ jobs:
     strategy:
       matrix:
         ubuntu: ["24.04", "26.04"]
-        include:
-          - ubuntu: "24.04"
-            codename: noble
-            image_os: ubuntu24
-          - ubuntu: "26.04"
-            codename: resolute
-            image_os: ubuntu26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read toolset
+        id: toolset
+        run: |
+          toolset=ubuntu/toolsets/ubuntu-${{ matrix.ubuntu }}.json
+          {
+            echo "codename=$(jq -r .codename "$toolset")"
+            echo "image_os=$(jq -r .image_os "$toolset")"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
         if: github.event_name == 'workflow_dispatch'
@@ -51,8 +47,8 @@ jobs:
           context: ubuntu
           build-args: |
             UBUNTU_VERSION=${{ matrix.ubuntu }}
-            CODENAME=${{ matrix.codename }}
-            IMAGE_OS=${{ matrix.image_os }}
+            CODENAME=${{ steps.toolset.outputs.codename }}
+            IMAGE_OS=${{ steps.toolset.outputs.image_os }}
           platforms: linux/amd64
           load: true
           pull: true
@@ -61,12 +57,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.ubuntu }}
 
       - name: Run tests
-        run: |
-          for test in ubuntu/tests/*.sh; do
-            [[ "$(basename "$test")" == "lib.sh" ]] && continue
-            echo "--- $(basename "$test") ---"
-            bash "$test" test:${{ matrix.ubuntu }}
-          done
+        run: bash ubuntu/tests/run-all.sh test:${{ matrix.ubuntu }}
 
       - name: Build and load arm64 for testing
         if: github.event_name == 'workflow_dispatch'
@@ -75,8 +66,8 @@ jobs:
           context: ubuntu
           build-args: |
             UBUNTU_VERSION=${{ matrix.ubuntu }}
-            CODENAME=${{ matrix.codename }}
-            IMAGE_OS=${{ matrix.image_os }}
+            CODENAME=${{ steps.toolset.outputs.codename }}
+            IMAGE_OS=${{ steps.toolset.outputs.image_os }}
           platforms: linux/arm64
           load: true
           pull: true
@@ -85,12 +76,7 @@ jobs:
 
       - name: Run arm64 tests
         if: github.event_name == 'workflow_dispatch'
-        run: |
-          for test in ubuntu/tests/*.sh; do
-            [[ "$(basename "$test")" == "lib.sh" ]] && continue
-            echo "--- $(basename "$test") ---"
-            bash "$test" test-arm64:${{ matrix.ubuntu }}
-          done
+        run: bash ubuntu/tests/run-all.sh test-arm64:${{ matrix.ubuntu }}
 
       - name: Log in to GHCR
         if: github.event_name == 'workflow_dispatch'
@@ -109,13 +95,7 @@ jobs:
       - name: Set push metadata
         if: github.event_name == 'workflow_dispatch'
         id: meta
-        run: |
-          echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
-          if [[ "${{ inputs.channel }}" == "beta" ]]; then
-            echo "suffix=-beta" >> "$GITHUB_OUTPUT"
-          else
-            echo "suffix=" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
 
       - name: Push multi-arch
         if: github.event_name == 'workflow_dispatch'
@@ -124,22 +104,13 @@ jobs:
           context: ubuntu
           build-args: |
             UBUNTU_VERSION=${{ matrix.ubuntu }}
-            CODENAME=${{ matrix.codename }}
-            IMAGE_OS=${{ matrix.image_os }}
+            CODENAME=${{ steps.toolset.outputs.codename }}
+            IMAGE_OS=${{ steps.toolset.outputs.image_os }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ steps.meta.outputs.suffix }}
-            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ steps.meta.outputs.suffix }}-${{ steps.meta.outputs.date }}
-            ${{ env.SCW_IMAGE }}:${{ matrix.ubuntu }}${{ steps.meta.outputs.suffix }}
-            ${{ env.SCW_IMAGE }}:${{ matrix.ubuntu }}${{ steps.meta.outputs.suffix }}-${{ steps.meta.outputs.date }}
+            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}
+            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}-${{ steps.meta.outputs.date }}
+            ${{ env.SCW_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}
+            ${{ env.SCW_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}-${{ steps.meta.outputs.date }}
           cache-from: type=gha,scope=${{ matrix.ubuntu }}
-
-      - name: Generate inventory
-        run: bash ubuntu/scripts/generate-inventory.sh test:${{ matrix.ubuntu }} ${{ matrix.ubuntu }}
-
-      - name: Upload inventory
-        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
-        with:
-          name: inventory-ubuntu-${{ matrix.ubuntu }}
-          path: inventory/ubuntu-${{ matrix.ubuntu }}.txt
