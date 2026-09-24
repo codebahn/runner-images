@@ -5,22 +5,38 @@
 # manifests (parity with GitHub-hosted runners); checksums are fetched
 # independently from official upstream (go.dev, nodejs.org), not trusted
 # from the manifests.
-# Usage: bump-versions.sh <toolset.json> [<toolset.json> ...]
 set -euo pipefail
 
 GO_MANIFEST=$(curl -fsSL "https://raw.githubusercontent.com/actions/go-versions/main/versions-manifest.json")
 NODE_MANIFEST=$(curl -fsSL "https://raw.githubusercontent.com/actions/node-versions/main/versions-manifest.json")
 GO_DL=$(curl -fsSL "https://go.dev/dl/?mode=json&include=all")
 
+update_toolcache_version() {
+  local toolset="$1" tool="$2" old="$3" new="$4" x64="$5" arm64="$6"
+  local tmp
+  tmp=$(mktemp)
+  jq --arg tool "$tool" --arg old "$old" --arg new "$new" --arg x64 "$x64" --arg arm64 "$arm64" '
+    (.toolcache[] | select(.name==$tool) | .versions[] | select(.version==$old)) |=
+      {version: $new, sha256: {x64: $x64, arm64: $arm64}}
+  ' "$toolset" > "$tmp"
+  mv "$tmp" "$toolset"
+  echo "$tool $old -> $new ($toolset)"
+}
+
 bump_go_version() {
-  local toolset="$1" current="$2" mm latest x64 arm64 tmp
+  local toolset="$1" current="$2" mm latest x64 arm64
 
   mm=$(cut -d. -f1,2 <<<"$current")
   latest=$(jq -r --arg mm "$mm" '
     [.[] | select(.stable==true) | select(.version | startswith($mm + "."))]
     | sort_by(.version | split(".") | map(tonumber)) | last | .version // empty
   ' <<<"$GO_MANIFEST")
-  [[ -z "$latest" || "$latest" == "$current" ]] && return 0
+
+  if [[ -z "$latest" ]]; then
+    echo "go $mm no longer in actions/go-versions manifest, skipping" >&2
+    return 0
+  fi
+  [[ "$latest" == "$current" ]] && return 0
 
   x64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="amd64") | .sha256' <<<"$GO_DL")
   arm64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="arm64") | .sha256' <<<"$GO_DL")
@@ -29,24 +45,23 @@ bump_go_version() {
     return 0
   fi
 
-  tmp=$(mktemp)
-  jq --arg old "$current" --arg new "$latest" --arg x64 "$x64" --arg arm64 "$arm64" '
-    (.toolcache[] | select(.name=="go") | .versions[] | select(.version==$old)) |=
-      {version: $new, sha256: {x64: $x64, arm64: $arm64}}
-  ' "$toolset" > "$tmp"
-  mv "$tmp" "$toolset"
-  echo "go $current -> $latest ($toolset)"
+  update_toolcache_version "$toolset" "go" "$current" "$latest" "$x64" "$arm64"
 }
 
 bump_node_version() {
-  local toolset="$1" current="$2" major latest x64 arm64 shasums tmp
+  local toolset="$1" current="$2" major latest x64 arm64 shasums
 
   major=$(cut -d. -f1 <<<"$current")
   latest=$(jq -r --arg major "$major" '
     [.[] | select(.stable==true) | select(.version | startswith($major + "."))]
     | sort_by(.version | split(".") | map(tonumber)) | last | .version // empty
   ' <<<"$NODE_MANIFEST")
-  [[ -z "$latest" || "$latest" == "$current" ]] && return 0
+
+  if [[ -z "$latest" ]]; then
+    echo "node $major no longer in actions/node-versions manifest, skipping" >&2
+    return 0
+  fi
+  [[ "$latest" == "$current" ]] && return 0
 
   shasums=$(curl -fsSL "https://nodejs.org/dist/v${latest}/SHASUMS256.txt")
   x64=$(awk -v f="node-v${latest}-linux-x64.tar.gz" '$2==f {print $1}' <<<"$shasums")
@@ -56,13 +71,7 @@ bump_node_version() {
     return 0
   fi
 
-  tmp=$(mktemp)
-  jq --arg old "$current" --arg new "$latest" --arg x64 "$x64" --arg arm64 "$arm64" '
-    (.toolcache[] | select(.name=="node") | .versions[] | select(.version==$old)) |=
-      {version: $new, sha256: {x64: $x64, arm64: $arm64}}
-  ' "$toolset" > "$tmp"
-  mv "$tmp" "$toolset"
-  echo "node $current -> $latest ($toolset)"
+  update_toolcache_version "$toolset" "node" "$current" "$latest" "$x64" "$arm64"
 }
 
 for toolset in "$@"; do

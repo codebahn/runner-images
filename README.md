@@ -15,22 +15,26 @@ ubuntu/
     ubuntu-24.04.json      # manifest: apt packages, docker plugins, toolcache versions, yq, ssh known_hosts
     ubuntu-26.04.json
   installers/
-    install-base.sh        # apt packages, /opt/hostedtoolcache dir
+    lib.sh                  # shared helpers: detect_arch, install_toolcache_tarball
+    install-base.sh         # apt packages, /opt/hostedtoolcache dir
     install-docker.sh       # docker.io + buildx/compose plugins
     install-git.sh          # git, git-lfs, safe.directory '*', system hooks
-    install-go.sh            # go toolcache versions
-    install-node.sh           # node toolcache versions, symlinks default onto PATH
-    install-yq.sh               # pinned yq binary
-    install-ssh-keys.sh            # /etc/ssh/ssh_known_hosts, github.com pinned against api.github.com/meta
+    install-go.sh           # go toolcache versions
+    install-node.sh         # node toolcache versions, symlinks default onto PATH
+    install-yq.sh           # pinned yq binary
+    install-ssh-keys.sh     # /etc/ssh/ssh_known_hosts, github.com pinned against api.github.com/meta
   tests/
+    lib.sh                  # shared helpers: pass/fail, require_image, resolve_toolset, detect_arch
     base.sh, docker.sh, git.sh, go.sh, node.sh, yq.sh, ssh-keys.sh  # per-installer tests
-    contract.sh              # full act/forgejo-runner seam contract, run in CI before push
+    contract.sh             # full act/forgejo-runner seam contract, run in CI before push
   scripts/
     generate-inventory.sh    # writes inventory/ubuntu-<version>.txt after build
     bump-versions.sh         # used by bump.yml
     check-drift.sh           # used by drift.yml
 ```
 
+Shared helpers live in `installers/lib.sh` (arch detection, toolcache
+install) and `tests/lib.sh` (pass/fail, image guard, toolset resolution).
 Each installer takes the toolset JSON path as its argument and is idempotent
 against a fresh `buildpack-deps` base; the Dockerfile just chains them as
 separate `RUN` layers.
@@ -59,19 +63,19 @@ docker buildx build \
 bash ubuntu/tests/contract.sh test:24.04
 ```
 
-`build.yml` runs this for both `24.04` and `26.04`, `linux/amd64` +
-`linux/arm64`, on push to `main`, on a weekly schedule (base-image rebuild),
-and on `workflow_dispatch`. On non-PR runs it pushes to GHCR and Scaleway and
-commits an updated `inventory/ubuntu-<version>.txt`.
+`build.yml` runs this for both `24.04` and `26.04`, `linux/amd64`, on
+PRs, weekly schedule (base-image rebuild test), and `workflow_dispatch`.
+Only `workflow_dispatch` pushes multi-arch images to GHCR and Scaleway.
+Inventory is uploaded as a build artifact.
 
 ## Tagging scheme
 
-- GHCR (`ghcr.io/codebahn/runner-images/ubuntu`): `<version>` and
-  `<version>-YYYYMMDD`. No `latest` tag.
+- GHCR (`ghcr.io/codebahn/runner-images/ubuntu`): `<version>-beta` and
+  `<version>-beta-YYYYMMDD`. No `latest` tag.
 - Scaleway (`rg.fr-par.scw.cloud/codebahn-runner/ubuntu`), must match the
-  fork's `RunnerOS.Tag`: `24.04` maps to `24.04-beta` (the existing
-  production `24.04` tag is left untouched); `26.04` maps straight through
-  to `26.04`. Both also get a `-YYYYMMDD` variant.
+  fork's `RunnerOS.Tag`: same `-beta` tags as GHCR. The existing production
+  tags (e.g. `24.04`) are left untouched until cutover. Both also get a
+  `-YYYYMMDD` variant.
 
 ## Adding a new tool
 
@@ -93,9 +97,9 @@ commits an updated `inventory/ubuntu-<version>.txt`.
   updates the toolset JSON with fresh checksums, builds and contract-tests
   both variants, and opens a PR linking the passing run.
 - `drift.yml`: diffs GitHub's hosted-runner toolset and Ubuntu codename
-  list against ours, and maintains one rolling `upstream-drift` issue
-  (only flags Ubuntu releases newer than what we track; does not track
-  base-image rebuilds, which is `build.yml`'s job).
+  list against ours in both directions (versions they added that we don't
+  track, and versions we track that they dropped), and maintains one
+  rolling `upstream-drift` issue.
 
 ## Beta label
 
