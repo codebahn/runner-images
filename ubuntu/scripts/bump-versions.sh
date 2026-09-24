@@ -65,8 +65,8 @@ bump_go_version() {
   fi
   [[ "$latest" == "$current" ]] && return 0
 
-  x64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="amd64") | .sha256' <<<"$GO_DL")
-  arm64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="arm64") | .sha256' <<<"$GO_DL")
+  x64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="amd64" and .kind=="archive") | .sha256' <<<"$GO_DL")
+  arm64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="arm64" and .kind=="archive") | .sha256' <<<"$GO_DL")
   if [[ -z "$x64" || -z "$arm64" ]]; then
     echo "no official checksum for go $latest" >&2
     exit 1

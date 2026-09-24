@@ -18,7 +18,7 @@ while IFS= read -r host; do
     '.ssh_known_hosts[] | select(.host==$host) | .keys[]' "$TOOLSET")
 
   if [[ -n "$verify_url" ]]; then
-    live_keys=$(curl -fsSL "$verify_url" | jq -r '.ssh_keys[]' | sort)
+    live_keys=$(curl -fsSL --max-time 30 "$verify_url" | jq -r '.ssh_keys[]' | sort)
     sorted_pinned=$(sort <<<"$pinned_keys")
     if [[ "$live_keys" != "$sorted_pinned" ]]; then
       echo "pinned ssh keys for $host do not match $verify_url" >&2

@@ -68,7 +68,7 @@ for toolset in "$@"; do
   # --- apt drift: upstream lists vs our installed packages ---
   # Strip architecture qualifiers (e.g. libssl-dev:amd64 -> libssl-dev) so
   # the package names match the upstream list.
-  installed=$(awk -F= '/^[a-z]/{sub(/:.*/, "", $1); print $1}' "$inventory" | sort -u)
+  installed=$(awk -F= '/^[a-z]/ && NF >= 2 {sub(/:.*/, "", $1); print $1}' "$inventory" | sort -u)
   for list in vital_packages common_packages cmd_packages; do
     their_pkgs=$(jq -r ".apt.${list}[]" <<<"$upstream" 2>/dev/null | sort -u) || continue
     missing=$(comm -23 <(echo "$their_pkgs") <(echo "$installed") | tr '\n' ' ')

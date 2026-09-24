@@ -39,7 +39,7 @@ toolcache_entries() {
 # checksum matches; nothing is unpacked from an unverified file.
 fetch_verified() {
   local url="$1" sha256="$2" dest="$3"
-  wget -q -O "$dest" "$url"
+  wget -q --timeout=120 -O "$dest" "$url"
   echo "$sha256  $dest" | sha256sum -c -
 }
 
