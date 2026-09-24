@@ -24,6 +24,8 @@ setup() {
 
 test_no_drift_when_equal() {
   setup
+  # Match upstream's node.default (22) so there is no drift at all.
+  patch_json "$TOOLSET" '.node.default = "22"'
   run_script check-drift.sh "$TOOLSET"
   assert_status 0
   assert_stdout ""
