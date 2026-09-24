@@ -13,8 +13,7 @@ mkdir -p "$OUT_DIR"
 run() { docker run --rm "$IMAGE" bash -c "$1"; }
 
 {
-  echo "# Inventory: $IMAGE"
-  echo "# Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "# Inventory: ubuntu-${UBUNTU_VERSION}"
   echo
   echo "## OS"
   run 'cat /etc/os-release | grep -E "^(NAME|VERSION)="'
@@ -36,6 +35,6 @@ run() { docker run --rm "$IMAGE" bash -c "$1"; }
   echo
   echo "## yq"
   run 'yq --version'
-} > "$OUT_FILE"
+} >"$OUT_FILE"
 
 echo "Wrote $OUT_FILE"
