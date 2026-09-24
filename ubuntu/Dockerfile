@@ -5,12 +5,20 @@ FROM buildpack-deps:${CODENAME}
 ARG UBUNTU_VERSION
 ARG IMAGE_OS
 
+LABEL org.opencontainers.image.source="https://github.com/codebahn/runner-images" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.description="Codebahn CI runner image, Ubuntu ${UBUNTU_VERSION}"
+
 COPY toolsets/ /opt/toolsets/
 COPY installers/ /opt/installers/
 
+# Plain ENV, not entrypoint exports: act and forgejo-runner reach the image
+# through docker exec, which only sees ENV. USER/RUNNER_USER match catthehacker.
 ENV AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache \
     RUNNER_TOOL_CACHE=/opt/hostedtoolcache \
-    ImageOS=${IMAGE_OS}
+    ImageOS=${IMAGE_OS} \
+    USER=root \
+    RUNNER_USER=root
 
 RUN bash /opt/installers/install-base.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
 RUN bash /opt/installers/install-docker.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json

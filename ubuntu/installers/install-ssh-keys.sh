@@ -9,12 +9,13 @@ TOOLSET="${1:?usage: install-ssh-keys.sh <toolset.json>}"
 
 known_hosts=/etc/ssh/ssh_known_hosts
 mkdir -p "$(dirname "$known_hosts")"
-: > "$known_hosts"
+: >"$known_hosts"
 
-hosts=$(jq -r '.ssh_known_hosts[].host' "$TOOLSET")
 while IFS= read -r host; do
-  verify_url=$(jq -r --arg host "$host" '.ssh_known_hosts[] | select(.host==$host) | .verify_url // empty' "$TOOLSET")
-  pinned_keys=$(jq -r --arg host "$host" '.ssh_known_hosts[] | select(.host==$host) | .keys[]' "$TOOLSET")
+  verify_url=$(jq -r --arg host "$host" \
+    '.ssh_known_hosts[] | select(.host==$host) | .verify_url // empty' "$TOOLSET")
+  pinned_keys=$(jq -r --arg host "$host" \
+    '.ssh_known_hosts[] | select(.host==$host) | .keys[]' "$TOOLSET")
 
   if [[ -n "$verify_url" ]]; then
     live_keys=$(curl -fsSL "$verify_url" | jq -r '.ssh_keys[]' | sort)
@@ -26,8 +27,8 @@ while IFS= read -r host; do
   fi
 
   while IFS= read -r key; do
-    [[ -n "$key" ]] && echo "$host $key" >> "$known_hosts"
+    [[ -n "$key" ]] && echo "$host $key" >>"$known_hosts"
   done <<<"$pinned_keys"
-done <<<"$hosts"
+done < <(jq -r '.ssh_known_hosts[].host' "$TOOLSET")
 
 chmod 0644 "$known_hosts"

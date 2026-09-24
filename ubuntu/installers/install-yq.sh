@@ -11,10 +11,7 @@ version=$(jq -r '.yq.version' "$TOOLSET")
 sha256=$(jq -r --arg arch "$ARCH" '.yq.sha256[$arch]' "$TOOLSET")
 
 binary="/tmp/yq-${GOARCH}"
-url="https://github.com/mikefarah/yq/releases/download/v${version}/yq_linux_${GOARCH}"
-
-wget -q -O "$binary" "$url"
-echo "$sha256  $binary" | sha256sum -c -
+fetch_verified "https://github.com/mikefarah/yq/releases/download/v${version}/yq_linux_${GOARCH}" "$sha256" "$binary"
 
 install -m 0755 "$binary" /usr/local/bin/yq
 rm -f "$binary"

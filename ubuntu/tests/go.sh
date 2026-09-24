@@ -3,7 +3,9 @@
 # /opt/hostedtoolcache/go/<version>/<arch> with .complete markers and working binaries.
 set -uo pipefail
 
+# shellcheck disable=SC2034  # used by lib.sh helpers
 IMAGE="${1:?usage: go.sh <image:tag>}"
+# shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
 setup
 detect_arch

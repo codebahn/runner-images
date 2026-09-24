@@ -9,6 +9,7 @@ TESTS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 FAILED=0
 
 pass() { printf 'PASS: %s\n' "$1"; }
+# shellcheck disable=SC2034  # FAILED is read by the test files that source this
 fail() {
   printf 'FAIL: %s\n' "$1"
   FAILED=1
@@ -18,7 +19,7 @@ fail() {
 check() {
   local desc="$1"
   shift
-  if "$@" > /dev/null 2>&1; then
+  if "$@" >/dev/null 2>&1; then
     pass "$desc"
   else
     fail "$desc"
@@ -31,7 +32,7 @@ check_output() {
   local desc="$1" glob="$2" out
   shift 2
   # shellcheck disable=SC2053  # the glob is meant to be matched, not compared
-  if out=$("$@" 2> /dev/null) && [[ "$out" == $glob ]]; then
+  if out=$("$@" 2>/dev/null) && [[ "$out" == $glob ]]; then
     pass "$desc ($out)"
   else
     fail "$desc (got '${out:-}')"
@@ -41,7 +42,7 @@ check_output() {
 run() { docker exec "$CONTAINER" bash -c "$1"; }
 
 require_image() {
-  if ! docker image inspect "$IMAGE" > /dev/null 2>&1; then
+  if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
     fail "image '$IMAGE' exists locally"
     echo "Build it first, e.g.: docker buildx build --load -t $IMAGE ubuntu/"
     exit 1
@@ -69,9 +70,9 @@ setup() {
   resolve_toolset
 }
 
+# shellcheck disable=SC2034  # ARCH is read by the test files that source this
 detect_arch() {
   case "$(run 'uname -m')" in
-    # shellcheck disable=SC2034  # read by the test files that source this
     x86_64) ARCH=x64 ;;
     aarch64) ARCH=arm64 ;;
     *)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs node versions from the toolset's toolcache manifest into
 # /opt/hostedtoolcache/node/<version>/<arch>, verifying per-arch SHA256, and
-# symlinks the default major version onto PATH.
+# puts the default major version on PATH.
 set -euo pipefail
 
 TOOLSET="${1:?usage: install-node.sh <toolset.json>}"
@@ -10,16 +10,18 @@ detect_arch
 
 DEFAULT_MAJOR=$(jq -r '.node.default' "$TOOLSET")
 
-jq -c --arg arch "$ARCH" '.toolcache[] | select(.name=="node") | .versions[] | {version, sha256: .sha256[$arch]}' "$TOOLSET" |
-while IFS= read -r entry; do
-  version=$(jq -r '.version' <<<"$entry")
-  sha256=$(jq -r '.sha256' <<<"$entry")
-  install_toolcache_tarball "node" "$version" "https://nodejs.org/dist/v${version}/node-v${version}-linux-${ARCH}.tar.gz" "$sha256"
+while read -r version sha256; do
+  tarball="/tmp/node-${version}.tar.gz"
+  fetch_verified "https://nodejs.org/dist/v${version}/node-v${version}-linux-${ARCH}.tar.gz" "$sha256" "$tarball"
+  install_toolcache_tarball node "$version" "$tarball"
 
+  # The PATH node is a second copy under /usr/local, not a symlink into the
+  # toolcache: act mounts a volume over /opt/hostedtoolcache, which would
+  # leave a symlink dangling. Only bin, lib, include and share are unpacked.
   if [[ "$version" == "$DEFAULT_MAJOR".* ]]; then
-    dest="/opt/hostedtoolcache/node/$version/$ARCH"
-    for bin in "$dest"/bin/*; do
-      ln -sf "$bin" "/usr/local/bin/$(basename "$bin")"
-    done
+    prefix="node-v${version}-linux-${ARCH}"
+    tar -xzf "$tarball" --strip-components=1 --no-same-owner -C /usr/local \
+      "$prefix/bin" "$prefix/lib" "$prefix/include" "$prefix/share"
   fi
-done
+  rm -f "$tarball"
+done < <(toolcache_entries "$TOOLSET" node)

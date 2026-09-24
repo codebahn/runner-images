@@ -4,7 +4,9 @@
 # what a runner relies on, so it stands alone.
 set -uo pipefail
 
+# shellcheck disable=SC2034  # used by lib.sh helpers
 IMAGE="${1:?usage: contract.sh <image:tag>}"
+# shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
 setup
 detect_arch
@@ -13,6 +15,7 @@ detect_arch
 # over /opt/hostedtoolcache, so that node must not resolve into the toolcache
 default_major=$(jq -r '.node.default' "$TOOLSET")
 check_output "node $default_major on PATH" "v$default_major.*" run 'node --version'
+# shellcheck disable=SC2016  # single quotes are intentional: the case runs inside docker exec
 check "PATH node lives outside the toolcache" run 'case "$(readlink -f "$(command -v node)")" in /opt/hostedtoolcache/*) exit 1 ;; esac'
 
 # toolcache layout with .complete markers
@@ -26,6 +29,7 @@ for var in AGENT_TOOLSDIRECTORY RUNNER_TOOL_CACHE; do
 done
 
 image_os=$(jq -r '.image_os' "$TOOLSET")
+# shellcheck disable=SC2016  # $ImageOS expands inside docker exec, not here
 check_output "ImageOS matches toolset" "$image_os" run 'printf "%s" "$ImageOS"'
 
 # catthehacker parity: workflows read these to learn who they run as
@@ -49,9 +53,9 @@ check "git-lfs installed" run 'git lfs version'
 check "git safe.directory '*' set system-wide" run "git config --system --get-all safe.directory | grep -qx '\*'"
 
 # ssh known_hosts for the forges a checkout may talk to
-known_hosts=$(run 'cat /etc/ssh/ssh_known_hosts' 2> /dev/null)
+known_hosts=$(run 'cat /etc/ssh/ssh_known_hosts' 2>/dev/null)
 while IFS= read -r host; do
-  check "ssh known_hosts contains $host" grep -qF "$host " <<< "$known_hosts"
+  check "ssh known_hosts contains $host" grep -qF "$host " <<<"$known_hosts"
 done < <(jq -r '.ssh_known_hosts[].host' "$TOOLSET")
 
 exit "$FAILED"

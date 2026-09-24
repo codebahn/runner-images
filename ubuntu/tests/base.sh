@@ -3,7 +3,9 @@
 # way catthehacker's image left it, hostedtoolcache dir created.
 set -uo pipefail
 
+# shellcheck disable=SC2034  # used by lib.sh helpers
 IMAGE="${1:?usage: base.sh <image:tag>}"
+# shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
 setup
 

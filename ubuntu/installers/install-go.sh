@@ -7,9 +7,9 @@ TOOLSET="${1:?usage: install-go.sh <toolset.json>}"
 source "$(dirname "$0")/lib.sh"
 detect_arch
 
-jq -c --arg arch "$ARCH" '.toolcache[] | select(.name=="go") | .versions[] | {version, sha256: .sha256[$arch]}' "$TOOLSET" |
-while IFS= read -r entry; do
-  version=$(jq -r '.version' <<<"$entry")
-  sha256=$(jq -r '.sha256' <<<"$entry")
-  install_toolcache_tarball "go" "$version" "https://go.dev/dl/go${version}.linux-${GOARCH}.tar.gz" "$sha256"
-done
+while read -r version sha256; do
+  tarball="/tmp/go-${version}.tar.gz"
+  fetch_verified "https://go.dev/dl/go${version}.linux-${GOARCH}.tar.gz" "$sha256" "$tarball"
+  install_toolcache_tarball go "$version" "$tarball"
+  rm -f "$tarball"
+done < <(toolcache_entries "$TOOLSET" go)

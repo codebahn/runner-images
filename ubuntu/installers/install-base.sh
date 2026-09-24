@@ -4,12 +4,11 @@
 set -euo pipefail
 
 TOOLSET="${1:?usage: install-base.sh <toolset.json>}"
+source "$(dirname "$0")/lib.sh"
 
-export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y --no-install-recommends jq
+# jq first: every installer, this one included, reads the manifest with it.
+apt_install jq
 mapfile -t packages < <(jq -r '.apt.extra[]' "$TOOLSET")
-apt-get install -y --no-install-recommends "${packages[@]}"
-rm -rf /var/lib/apt/lists/*
+apt_install "${packages[@]}"
 
 mkdir -p /opt/hostedtoolcache
