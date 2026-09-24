@@ -1,0 +1,88 @@
+{
+  "image_os": "ubuntu24",
+  "codename": "noble",
+  "apt": {
+    "extra": [
+      "wget",
+      "zip",
+      "unzip"
+    ]
+  },
+  "docker": {
+    "plugins": [
+      {
+        "cli": "buildx",
+        "package": "docker-buildx"
+      },
+      {
+        "cli": "compose",
+        "package": "docker-compose-v2"
+      }
+    ]
+  },
+  "toolcache": [
+    {
+      "name": "go",
+      "versions": [
+        {
+          "version": "1.24.13",
+          "sha256": {
+            "x64": "1fc94b57134d51669c72173ad5d49fd62afb0f1db9bf3f798fd98ee423f8d730",
+            "arm64": "74d97be1cc3a474129590c67ebf748a96e72d9f3a2b6fef3ed3275de591d49b3"
+          }
+        },
+        {
+          "version": "1.25.14",
+          "sha256": {
+            "x64": "a21ae5633a269bcd7e90cf767e48225633795e99d831742cbf3397064fee7712",
+            "arm64": "9bf234ea70ffec9347fdf6b22ce4add51717d3386a38a441e8c8743fceb5eaee"
+          }
+        },
+        {
+          "version": "1.26.8",
+          "sha256": {
+            "x64": "d0f743b33e8d8945e6b1f432edd15785c70507121d6e2a723b21285eddf8b57b",
+            "arm64": "211ffced9dcb9633a55eac6364816ec0ddd951389a740e88fa8b3337971bdda0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "node",
+      "versions": [
+        {
+          "version": "22.23.2",
+          "sha256": {
+            "x64": "b294a556e639d64338823920e5866c21c02741742d2e1529ee1a225c1ec9252a",
+            "arm64": "013b59cfd2819703a6f4a14ab891fc46fc2a4e3f5bcd92de3fb4929b43e35b30"
+          }
+        },
+        {
+          "version": "24.21.0",
+          "sha256": {
+            "x64": "6e1db87ef58b8819e5d5402eff1536491b18edd8eb7bee5ef7897876e88dc5ff",
+            "arm64": "724282c3b43aec998aa9527380465b45d229e021b58035f5f4f63095eabfe5d5"
+          }
+        }
+      ]
+    }
+  ],
+  "node": {
+    "default": "24"
+  },
+  "yq": {
+    "version": "4.53.6",
+    "sha256": {
+      "x64": "c5f056448f973ae7d39b5401949648a78f2dc1947d6a8eb65be60d5c504b9385",
+      "arm64": "88a1016bc1d657375a35864e4f44b6f333df8ff97b559f51bba0adcb2169df09"
+    }
+  },
+  "ssh_known_hosts": [
+    {
+      "host": "codebahn.net",
+      "keys": [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPrPQLDTtGe4zsy16/pjNOLAEVQaYW08+lOZ9IV0Cmmw"
+      ]
+    }
+  ]
+}
