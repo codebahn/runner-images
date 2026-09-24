@@ -9,9 +9,11 @@ source "$(dirname "$0")/lib.sh"
 setup
 detect_arch
 
-# act runs every JS action with the image's node on PATH
+# act runs every JS action with the image's node on PATH, and mounts a volume
+# over /opt/hostedtoolcache, so that node must not resolve into the toolcache
 default_major=$(jq -r '.node.default' "$TOOLSET")
 check_output "node $default_major on PATH" "v$default_major.*" run 'node --version'
+check "PATH node lives outside the toolcache" run 'case "$(readlink -f "$(command -v node)")" in /opt/hostedtoolcache/*) exit 1 ;; esac'
 
 # toolcache layout with .complete markers
 for tool in go node; do
@@ -25,6 +27,17 @@ done
 
 image_os=$(jq -r '.image_os' "$TOOLSET")
 check_output "ImageOS matches toolset" "$image_os" run 'printf "%s" "$ImageOS"'
+
+# catthehacker parity: workflows read these to learn who they run as
+for var in USER RUNNER_USER; do
+  check_output "$var=root" "root" run "printf '%s' \"\$$var\""
+done
+
+# OCI labels link the package to this repo (GHCR visibility follows the repo)
+check_output "OCI source label" "https://github.com/codebahn/runner-images" \
+  docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "$IMAGE"
+check_output "OCI licenses label" "MIT" \
+  docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.licenses"}}' "$IMAGE"
 
 # docker CLI with buildx + compose
 check "docker buildx available" run 'docker buildx version'

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Validates install-base.sh: apt.extra packages installed, hostedtoolcache dir created.
+# Validates install-base.sh: apt.extra packages installed, python usable the
+# way catthehacker's image left it, hostedtoolcache dir created.
 set -uo pipefail
 
 IMAGE="${1:?usage: base.sh <image:tag>}"
@@ -10,6 +11,8 @@ while IFS= read -r pkg; do
   check "apt package '$pkg' installed" run "dpkg -s '$pkg'"
 done < <(jq -r '.apt.extra[]' "$TOOLSET")
 
+check "python is python3" run 'python --version'
+check "python3 -m venv works" run 'python3 -m venv /tmp/venv-check'
 check "/opt/hostedtoolcache directory exists" run 'test -d /opt/hostedtoolcache'
 
 exit "$FAILED"

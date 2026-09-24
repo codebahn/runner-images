@@ -18,5 +18,8 @@ for version in $(toolcache_versions node); do
 done
 
 check_output "default node major ($default_major) is on PATH" "v$default_major.*" run 'node --version'
+# act mounts a volume over /opt/hostedtoolcache, so PATH node must not resolve into it
+check "PATH node lives outside the toolcache" run 'case "$(readlink -f "$(command -v node)")" in /opt/hostedtoolcache/*) exit 1 ;; esac'
+check_output "npm on PATH" "[0-9]*.[0-9]*.[0-9]*" run 'npm --version'
 
 exit "$FAILED"
