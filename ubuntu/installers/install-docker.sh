@@ -18,7 +18,5 @@ while IFS= read -r plugin; do
   packages+=("$(plugin_package "$plugin")")
 done < <(jq -r '.docker.plugins[]' "$TOOLSET")
 
-export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y --no-install-recommends "${packages[@]}"
-rm -rf /var/lib/apt/lists/*
+source "$(dirname "$0")/lib.sh"
+apt_install "${packages[@]}"

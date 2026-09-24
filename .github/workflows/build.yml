@@ -5,6 +5,14 @@ on:
   schedule:
     - cron: "0 4 * * 1"
   workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Release channel'
+        default: 'beta'
+        type: choice
+        options:
+          - beta
+          - stable
 
 env:
   GHCR_IMAGE: ghcr.io/codebahn/runner-images/ubuntu
@@ -15,6 +23,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       packages: write
     strategy:
       matrix:
@@ -23,11 +32,9 @@ jobs:
           - ubuntu: "24.04"
             codename: noble
             image_os: ubuntu24
-            tag: 24.04-beta
           - ubuntu: "26.04"
             codename: resolute
             image_os: ubuntu26
-            tag: 26.04-beta
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -48,7 +55,10 @@ jobs:
             IMAGE_OS=${{ matrix.image_os }}
           platforms: linux/amd64
           load: true
+          pull: true
           tags: test:${{ matrix.ubuntu }}
+          cache-from: type=gha,scope=${{ matrix.ubuntu }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.ubuntu }}
 
       - name: Run tests
         run: |
@@ -56,6 +66,30 @@ jobs:
             [[ "$(basename "$test")" == "lib.sh" ]] && continue
             echo "--- $(basename "$test") ---"
             bash "$test" test:${{ matrix.ubuntu }}
+          done
+
+      - name: Build and load arm64 for testing
+        if: github.event_name == 'workflow_dispatch'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ubuntu
+          build-args: |
+            UBUNTU_VERSION=${{ matrix.ubuntu }}
+            CODENAME=${{ matrix.codename }}
+            IMAGE_OS=${{ matrix.image_os }}
+          platforms: linux/arm64
+          load: true
+          pull: true
+          tags: test-arm64:${{ matrix.ubuntu }}
+          cache-from: type=gha,scope=${{ matrix.ubuntu }}
+
+      - name: Run arm64 tests
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          for test in ubuntu/tests/*.sh; do
+            [[ "$(basename "$test")" == "lib.sh" ]] && continue
+            echo "--- $(basename "$test") ---"
+            bash "$test" test-arm64:${{ matrix.ubuntu }}
           done
 
       - name: Log in to GHCR
@@ -72,10 +106,16 @@ jobs:
           SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
         run: echo "$SCW_SECRET_KEY" | docker login "$SCW_REGISTRY" -u nologin --password-stdin
 
-      - name: Set date tag
+      - name: Set push metadata
         if: github.event_name == 'workflow_dispatch'
         id: meta
-        run: echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+          if [[ "${{ inputs.channel }}" == "beta" ]]; then
+            echo "suffix=-beta" >> "$GITHUB_OUTPUT"
+          else
+            echo "suffix=" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Push multi-arch
         if: github.event_name == 'workflow_dispatch'
@@ -89,10 +129,11 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ${{ env.GHCR_IMAGE }}:${{ matrix.tag }}
-            ${{ env.GHCR_IMAGE }}:${{ matrix.tag }}-${{ steps.meta.outputs.date }}
-            ${{ env.SCW_IMAGE }}:${{ matrix.tag }}
-            ${{ env.SCW_IMAGE }}:${{ matrix.tag }}-${{ steps.meta.outputs.date }}
+            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ steps.meta.outputs.suffix }}
+            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ steps.meta.outputs.suffix }}-${{ steps.meta.outputs.date }}
+            ${{ env.SCW_IMAGE }}:${{ matrix.ubuntu }}${{ steps.meta.outputs.suffix }}
+            ${{ env.SCW_IMAGE }}:${{ matrix.ubuntu }}${{ steps.meta.outputs.suffix }}-${{ steps.meta.outputs.date }}
+          cache-from: type=gha,scope=${{ matrix.ubuntu }}
 
       - name: Generate inventory
         run: bash ubuntu/scripts/generate-inventory.sh test:${{ matrix.ubuntu }} ${{ matrix.ubuntu }}

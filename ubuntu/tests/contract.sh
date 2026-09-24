@@ -8,11 +8,11 @@ require_image
 resolve_toolset
 detect_arch
 
-# node 24 on PATH
-if node_version=$(run 'node --version' 2>/dev/null) && [[ "$node_version" == v24.* ]]; then
-  pass "node 24 on PATH ($node_version)"
+default_major=$(jq -r '.node.default' "$TOOLSET")
+if node_version=$(run 'node --version' 2>/dev/null) && [[ "$node_version" == v${default_major}.* ]]; then
+  pass "node $default_major on PATH ($node_version)"
 else
-  fail "node 24 on PATH"
+  fail "node $default_major on PATH"
 fi
 
 # toolcache layout with .complete markers
@@ -72,17 +72,14 @@ else
   fail "git safe.directory '*' set system-wide"
 fi
 
-# SSH known_hosts (github.com + codebahn.net)
 known_hosts=$(run 'cat /etc/ssh/ssh_known_hosts 2>/dev/null' || true)
-if echo "$known_hosts" | grep -q 'github\.com'; then
-  pass "ssh known_hosts contains github.com"
-else
-  fail "ssh known_hosts contains github.com"
-fi
-if echo "$known_hosts" | grep -q 'codebahn\.net'; then
-  pass "ssh known_hosts contains codebahn.net"
-else
-  fail "ssh known_hosts contains codebahn.net"
-fi
+mapfile -t ssh_hosts < <(jq -r '.ssh_known_hosts[].host' "$TOOLSET")
+for host in "${ssh_hosts[@]}"; do
+  if echo "$known_hosts" | grep -qF "$host"; then
+    pass "ssh known_hosts contains $host"
+  else
+    fail "ssh known_hosts contains $host"
+  fi
+done
 
 exit "$FAILED"

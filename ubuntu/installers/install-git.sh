@@ -3,11 +3,9 @@
 set -euo pipefail
 
 : "${1:?usage: install-git.sh <toolset.json>}"
+source "$(dirname "$0")/lib.sh"
 
-export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y --no-install-recommends git git-lfs
-rm -rf /var/lib/apt/lists/*
+apt_install git git-lfs
 
 git config --system --add safe.directory '*'
 git lfs install --system

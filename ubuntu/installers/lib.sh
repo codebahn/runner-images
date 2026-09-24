@@ -9,6 +9,13 @@ detect_arch() {
   esac
 }
 
+apt_install() {
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update
+  apt-get install -y --no-install-recommends "$@"
+  rm -rf /var/lib/apt/lists/*
+}
+
 install_toolcache_tarball() {
   local name="$1" version="$2" url="$3" sha256="$4"
   local dest="/opt/hostedtoolcache/$name/$version/$ARCH"
