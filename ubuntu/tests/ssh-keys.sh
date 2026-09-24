@@ -1,24 +1,12 @@
 #!/usr/bin/env bash
 # Validates install-ssh-keys.sh: /etc/ssh/ssh_known_hosts contains the
-# toolset's pinned keys for github.com and codebahn.net.
-# Usage: ssh-keys.sh <image:tag>
+# toolset's pinned keys for each host.
 set -uo pipefail
 
 IMAGE="${1:?usage: ssh-keys.sh <image:tag>}"
-UBUNTU_VERSION="${IMAGE#*:}"
-TOOLSET="$(dirname "$0")/../toolsets/ubuntu-${UBUNTU_VERSION}.json"
-FAILED=0
-
-pass() { printf 'PASS: %s\n' "$1"; }
-fail() { printf 'FAIL: %s\n' "$1"; FAILED=1; }
-
-run() { docker run --rm "$IMAGE" bash -c "$1"; }
-
-if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  fail "image '$IMAGE' exists locally"
-  echo "Build it first, e.g.: docker buildx build --load -t $IMAGE ubuntu/"
-  exit 1
-fi
+source "$(dirname "$0")/lib.sh"
+require_image
+resolve_toolset
 
 known_hosts=$(run 'cat /etc/ssh/ssh_known_hosts' 2>/dev/null)
 
