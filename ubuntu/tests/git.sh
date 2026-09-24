@@ -4,30 +4,11 @@ set -uo pipefail
 
 IMAGE="${1:?usage: git.sh <image:tag>}"
 source "$(dirname "$0")/lib.sh"
-require_image
+setup
 
-if run 'git --version' >/dev/null 2>&1; then
-  pass "git installed"
-else
-  fail "git installed"
-fi
-
-if run 'git lfs version' >/dev/null 2>&1; then
-  pass "git-lfs installed"
-else
-  fail "git-lfs installed"
-fi
-
-if run "git config --system --get-all safe.directory" 2>/dev/null | grep -qx '\*'; then
-  pass "git safe.directory '*' set system-wide"
-else
-  fail "git safe.directory '*' set system-wide"
-fi
-
-if run "git config --system --get filter.lfs.smudge" >/dev/null 2>&1; then
-  pass "git-lfs system hooks configured"
-else
-  fail "git-lfs system hooks configured"
-fi
+check "git installed" run 'git --version'
+check "git-lfs installed" run 'git lfs version'
+check "git safe.directory '*' set system-wide" run "git config --system --get-all safe.directory | grep -qx '\*'"
+check "git-lfs system hooks configured" run 'git config --system --get filter.lfs.smudge'
 
 exit "$FAILED"
