@@ -19,9 +19,11 @@ jobs:
         id: drift
         run: |
           report=$(bash ubuntu/scripts/check-drift.sh ubuntu/toolsets/*.json)
-          echo "report<<EOF" >> "$GITHUB_OUTPUT"
-          echo "$report" >> "$GITHUB_OUTPUT"
-          echo "EOF" >> "$GITHUB_OUTPUT"
+          {
+            echo "report<<EOF"
+            echo "$report"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Update upstream-drift issue
         env:
