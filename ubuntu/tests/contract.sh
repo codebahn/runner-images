@@ -1,27 +1,12 @@
 #!/usr/bin/env bash
 # Validates the act/forgejo-runner seam contract against a built image.
-# Usage: contract.sh <image:tag>
 set -uo pipefail
 
 IMAGE="${1:?usage: contract.sh <image:tag>}"
-FAILED=0
-
-pass() { printf 'PASS: %s\n' "$1"; }
-fail() { printf 'FAIL: %s\n' "$1"; FAILED=1; }
-
-run() { docker run --rm "$IMAGE" bash -c "$1"; }
-
-if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  fail "image '$IMAGE' exists locally"
-  echo "Build it first, e.g.: docker buildx build --load -t $IMAGE ubuntu/"
-  exit 1
-fi
-
-case "$(run 'uname -m')" in
-  x86_64) ARCH=x64 ;;
-  aarch64) ARCH=arm64 ;;
-  *) fail "recognized architecture"; exit 1 ;;
-esac
+source "$(dirname "$0")/lib.sh"
+require_image
+resolve_toolset
+detect_arch
 
 # node 24 on PATH
 if node_version=$(run 'node --version' 2>/dev/null) && [[ "$node_version" == v24.* ]]; then
@@ -49,12 +34,13 @@ for var in AGENT_TOOLSDIRECTORY RUNNER_TOOL_CACHE; do
   fi
 done
 
-# ImageOS env var
+# ImageOS env var matches toolset
 image_os=$(run 'printf "%s" "$ImageOS"' 2>/dev/null)
-if [[ -n "$image_os" ]]; then
-  pass "ImageOS set (got '$image_os')"
+expected_image_os=$(jq -r '.image_os' "$TOOLSET")
+if [[ "$image_os" == "$expected_image_os" ]]; then
+  pass "ImageOS matches toolset ($image_os)"
 else
-  fail "ImageOS set"
+  fail "ImageOS matches toolset (expected '$expected_image_os', got '$image_os')"
 fi
 
 # docker CLI with buildx + compose
