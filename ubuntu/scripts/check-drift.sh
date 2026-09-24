@@ -52,7 +52,7 @@ for toolset in "$@"; do
       *) slice='split(".")[0]' ;;
     esac
     ours=$(jq -r --arg t "$tool" ".toolcache[] | select(.name==\$t) | .versions[].version | $slice" "$toolset" | sort -u)
-    theirs=$(jq -r --arg t "$tool" ".toolcache[] | select(.name==\$t) | .versions[]? | $slice" <<< "$upstream" | sort -u)
+    theirs=$(jq -r --arg t "$tool" ".toolcache[] | select(.name==\$t) | .versions[]? | $slice" <<<"$upstream" | sort -u)
 
     only_theirs=$(comm -13 <(echo "$ours") <(echo "$theirs"))
     if [[ -n "$only_theirs" ]]; then
@@ -70,7 +70,7 @@ for toolset in "$@"; do
   # the package names match the upstream list.
   installed=$(awk -F= '/^[a-z]/{sub(/:.*/, "", $1); print $1}' "$inventory" | sort -u)
   for list in vital_packages common_packages cmd_packages; do
-    their_pkgs=$(jq -r ".apt.${list}[]" <<< "$upstream" 2>/dev/null | sort -u) || continue
+    their_pkgs=$(jq -r ".apt.${list}[]" <<<"$upstream" 2>/dev/null | sort -u) || continue
     missing=$(comm -23 <(echo "$their_pkgs") <(echo "$installed") | tr '\n' ' ')
     if [[ -n "${missing// /}" ]]; then
       report+=$'\n'"- \`$toolset\`: GitHub installs ($list) ${missing}that our image lacks"
@@ -81,7 +81,7 @@ for toolset in "$@"; do
   # Skip docker.components: we ship Ubuntu's docker.io, GitHub ships Docker CE;
   # the package names are not comparable.
   our_plugins=$(jq -r '.docker.plugins[].cli' "$toolset" | sort -u)
-  their_plugins=$(jq -r '.docker.plugins[].plugin' <<< "$upstream" | sort -u)
+  their_plugins=$(jq -r '.docker.plugins[].plugin' <<<"$upstream" | sort -u)
   only_their_plugins=$(comm -13 <(echo "$our_plugins") <(echo "$their_plugins") | tr '\n' ' ')
   if [[ -n "${only_their_plugins// /}" ]]; then
     report+=$'\n'"- \`$toolset\`: GitHub ships docker plugins ${only_their_plugins}that we don't"
@@ -93,7 +93,7 @@ for toolset in "$@"; do
 
   # --- node.default drift (informational) ---
   our_default=$(jq -r '.node.default' "$toolset")
-  their_default=$(jq -r '.node.default' <<< "$upstream")
+  their_default=$(jq -r '.node.default' <<<"$upstream")
   if [[ "$our_default" != "$their_default" ]]; then
     report+=$'\n'"- \`$toolset\`: node.default is $our_default, GitHub is $their_default"
   fi
@@ -113,7 +113,7 @@ max_ours_release=$(for toolset in "$@"; do
   done
 done | sort -n | tail -1)
 
-gh_releases=$(jq -r '.[]?.name // empty' <<< "$gh_ubuntu_dir" | grep -oE 'Ubuntu[0-9]{4}-Readme\.md' | grep -oE '[0-9]{4}' | sort -u)
+gh_releases=$(jq -r '.[]?.name // empty' <<<"$gh_ubuntu_dir" | grep -oE 'Ubuntu[0-9]{4}-Readme\.md' | grep -oE '[0-9]{4}' | sort -u)
 for r in $gh_releases; do
   [[ -n "$max_ours_release" && "$r" -le "$max_ours_release" ]] && continue
   codename="${CODENAME_BY_RELEASE[$r]:-}"
@@ -121,7 +121,7 @@ for r in $gh_releases; do
     report+=$'\n'"- GitHub ships an Ubuntu release ($r) with no known codename mapping in this script"
     continue
   fi
-  if ! grep -qx "$codename" <<< "$ours_codenames"; then
+  if ! grep -qx "$codename" <<<"$ours_codenames"; then
     available="unknown"
     tag_url="https://hub.docker.com/v2/repositories/library/buildpack-deps/tags/$codename"
     if status=$(curl -s -o /dev/null -w '%{http_code}' "$tag_url"); then

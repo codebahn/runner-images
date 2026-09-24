@@ -103,7 +103,7 @@ test_rejects_malformed_node_checksum() {
   setup
   set_version node 24.21.0 24.20.0
   # Both arches present so awk finds them; the x64 hash is too short.
-  printf 'deadbeef  node-v24.21.0-linux-x64.tar.gz\n724282c3b43aec998aa9527380465b45d229e021b58035f5f4f63095eabfe5d5  node-v24.21.0-linux-arm64.tar.gz\n' > "$CASE/shasums.txt"
+  printf 'deadbeef  node-v24.21.0-linux-x64.tar.gz\n724282c3b43aec998aa9527380465b45d229e021b58035f5f4f63095eabfe5d5  node-v24.21.0-linux-arm64.tar.gz\n' >"$CASE/shasums.txt"
   stub_url "$NODE_SHASUMS_URL" "$CASE/shasums.txt"
   run_script bump-versions.sh "$TOOLSET"
   assert_status 1

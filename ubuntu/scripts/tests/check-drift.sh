@@ -11,7 +11,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 UPSTREAM_URL=https://raw.githubusercontent.com/actions/runner-images/main/images/ubuntu/toolsets/toolset-2404.json
 GH_DIR_URL=https://api.github.com/repos/actions/runner-images/contents/images/ubuntu
-DOCKERHUB_URL=https://hub.docker.com/v2/repositories/library/buildpack-deps/tags
 
 setup() {
   new_case

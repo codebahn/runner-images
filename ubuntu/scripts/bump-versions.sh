@@ -37,7 +37,7 @@ update_toolcache_version() {
   jq --arg tool "$tool" --arg old "$old" --arg new "$new" --arg x64 "$x64" --arg arm64 "$arm64" '
     (.toolcache[] | select(.name==$tool) | .versions[] | select(.version==$old)) |=
       {version: $new, sha256: {x64: $x64, arm64: $arm64}}
-  ' "$toolset" > "$tmp"
+  ' "$toolset" >"$tmp"
   mv "$tmp" "$toolset"
   echo "$tool $old -> $new ($toolset)"
 }
@@ -45,19 +45,19 @@ update_toolcache_version() {
 bump_go_version() {
   local toolset="$1" current="$2" mm latest x64 arm64
 
-  mm=$(cut -d. -f1,2 <<< "$current")
+  mm=$(cut -d. -f1,2 <<<"$current")
 
   # Validate every version in the manifest for this minor line.
   while IFS= read -r v; do
     require_version go "$v"
   done < <(jq -r --arg mm "$mm" '
     [.[] | select(.stable==true) | select(.version | startswith($mm + "."))]
-    | .[].version' <<< "$GO_MANIFEST")
+    | .[].version' <<<"$GO_MANIFEST")
 
   latest=$(jq -r --arg mm "$mm" '
     [.[] | select(.stable==true) | select(.version | startswith($mm + "."))]
     | sort_by(.version | split(".") | map(tonumber)) | last | .version // empty
-  ' <<< "$GO_MANIFEST")
+  ' <<<"$GO_MANIFEST")
 
   if [[ -z "$latest" ]]; then
     echo "go $mm no longer in actions/go-versions manifest" >&2
@@ -65,8 +65,8 @@ bump_go_version() {
   fi
   [[ "$latest" == "$current" ]] && return 0
 
-  x64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="amd64") | .sha256' <<< "$GO_DL")
-  arm64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="arm64") | .sha256' <<< "$GO_DL")
+  x64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="amd64") | .sha256' <<<"$GO_DL")
+  arm64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="arm64") | .sha256' <<<"$GO_DL")
   if [[ -z "$x64" || -z "$arm64" ]]; then
     echo "no official checksum for go $latest" >&2
     exit 1
@@ -80,19 +80,19 @@ bump_go_version() {
 bump_node_version() {
   local toolset="$1" current="$2" major latest x64 arm64 shasums
 
-  major=$(cut -d. -f1 <<< "$current")
+  major=$(cut -d. -f1 <<<"$current")
 
   # Validate every version in the manifest for this major line.
   while IFS= read -r v; do
     require_version node "$v"
   done < <(jq -r --arg major "$major" '
     [.[] | select(.stable==true) | select(.version | startswith($major + "."))]
-    | .[].version' <<< "$NODE_MANIFEST")
+    | .[].version' <<<"$NODE_MANIFEST")
 
   latest=$(jq -r --arg major "$major" '
     [.[] | select(.stable==true) | select(.version | startswith($major + "."))]
     | sort_by(.version | split(".") | map(tonumber)) | last | .version // empty
-  ' <<< "$NODE_MANIFEST")
+  ' <<<"$NODE_MANIFEST")
 
   if [[ -z "$latest" ]]; then
     echo "node $major no longer in actions/node-versions manifest" >&2
@@ -101,8 +101,8 @@ bump_node_version() {
   [[ "$latest" == "$current" ]] && return 0
 
   shasums=$(curl -fsSL "https://nodejs.org/dist/v${latest}/SHASUMS256.txt")
-  x64=$(awk -v f="node-v${latest}-linux-x64.tar.gz" '$2==f {print $1}' <<< "$shasums")
-  arm64=$(awk -v f="node-v${latest}-linux-arm64.tar.gz" '$2==f {print $1}' <<< "$shasums")
+  x64=$(awk -v f="node-v${latest}-linux-x64.tar.gz" '$2==f {print $1}' <<<"$shasums")
+  arm64=$(awk -v f="node-v${latest}-linux-arm64.tar.gz" '$2==f {print $1}' <<<"$shasums")
   if [[ -z "$x64" || -z "$arm64" ]]; then
     echo "no official checksum for node $latest" >&2
     exit 1

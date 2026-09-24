@@ -29,7 +29,10 @@ docker() {
     'git --version') echo "git version 2.43.0" ;;
     'git lfs version') echo "git-lfs/3.4.1" ;;
     'yq --version') echo "yq version v4.53.6" ;;
-    *) echo "docker stub: unexpected command: $cmd" >&2; return 1 ;;
+    *)
+      echo "docker stub: unexpected command: $cmd" >&2
+      return 1
+      ;;
   esac
 }
 export -f docker

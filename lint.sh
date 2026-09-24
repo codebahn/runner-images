@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 for tool in shellcheck shfmt hadolint actionlint; do
-  if ! command -v "$tool" > /dev/null; then
+  if ! command -v "$tool" >/dev/null; then
     echo "lint: $tool is not installed (see README, Linting)" >&2
     exit 1
   fi
