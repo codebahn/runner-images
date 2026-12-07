@@ -46,7 +46,7 @@ Only a `workflow_dispatch` of `build.yml` publishes. Every tag carries `TAG_SUFF
 
 ## D011: Local checks are the CI checks
 
-`lint.sh` is exactly what `lint.yml` runs, and `.claude/check` mirrors the pull request path of `build.yml`. Linters are installed pinned: shfmt and actionlint as Go modules through the Go checksum database, hadolint as a release binary by SHA256.
+`lint.sh` is exactly what `lint.yml` runs, and `.claude/check` mirrors the pull request path of `build.yml`. Linters are installed pinned, so a runner image update cannot change the result: shfmt and actionlint as Go modules through the Go checksum database, shellcheck and hadolint as release binaries by SHA256. (Amended 2026-12-07: shellcheck used to come from the runner image.)
 
 ## D012: Script tests never touch the network or the repo
 

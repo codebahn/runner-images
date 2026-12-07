@@ -55,7 +55,7 @@ test_header_uses_version() {
   run_script generate-inventory.sh test:24.04 24.04
   assert_status 0
   out="$CASE/inventory/ubuntu-24.04.txt"
-  if ! head -1 "$out" | grep -q '# Inventory: ubuntu-24.04'; then
+  if [[ "$(head -1 "$out")" != *'# Inventory: ubuntu-24.04'* ]]; then
     fail "header should be '# Inventory: ubuntu-24.04', got: $(head -1 "$out")"
   fi
 }
