@@ -1,0 +1,57 @@
+# Decisions
+
+Append-only. Comments in this repo cite these by number.
+
+## D001: The image is a drop-in for catthehacker's `act` image
+
+The contract is what act and forgejo-runner rely on, and `ubuntu/tests/contract.sh` is the one list of it. Both reach the image through `docker exec` and ignore the entrypoint, so everything a job needs is plain image `ENV`: `AGENT_TOOLSDIRECTORY`, `RUNNER_TOOL_CACHE`, `ImageOS`, `USER`, `RUNNER_USER` and `DEBIAN_FRONTEND=noninteractive`. The tests take the same path: one container per test file, every assertion through `docker exec`.
+
+catthehacker's own names for the same facts (`IMAGE_OS`, `RUN_TOOL_CACHE`, `TOOLCACHE`, `LSB_RELEASE`, `LSB_OS_VERSION`, `DEPLOYMENT_BASEPATH`) are set too, because scripts written against its image read them. (Amended 2026-12-07: these and the `ssh.dev.azure.com` host key were first dropped, then restored; each costs nothing and its absence breaks a job that relied on it.)
+
+Dropped on purpose: `ACT_TOOLSDIRECTORY`, Node 20, the git PPA, packagecloud git-lfs, `/opt/acttoolcache`, `unminimize`, `sq`, `gnupg-agent`, `sshd`, arm/v7.
+
+(Amended 2026-12-07: the `packages.microsoft.com` apt source is dropped on purpose too. A job that needs `msodbcsql18` or `powershell` adds the source itself, as on any plain Ubuntu. .NET does not come from that source; `actions/setup-dotnet` downloads it and needs only ICU, which the toolset lists as `libicu-dev` because 26.04's `buildpack-deps` no longer pulls it in.)
+
+## D002: `buildpack-deps` base, one installer per component
+
+The base is `buildpack-deps:<codename>`, which brings the compilers and dev headers catthehacker's image has. Each component has one bash installer, and the Dockerfile runs each as its own `RUN` so each is its own cached layer. hadolint's DL3059 (consecutive `RUN`) is switched off for that reason.
+
+## D003: One toolset manifest per Ubuntu version
+
+`ubuntu/toolsets/ubuntu-<version>.json` is the only place versions, packages and keys are listed. Installers, tests and scripts all read it with `jq`, so `jq` is installed before anything else.
+
+## D004: Exact pins, verified downloads
+
+Every downloaded tool is pinned to an exact version with a SHA256 per architecture, and nothing is unpacked from a file that fails its checksum. The bump script takes version numbers from the `actions/go-versions` and `actions/node-versions` manifests, for parity with GitHub's runners, but takes checksums from go.dev and nodejs.org. A malformed version or checksum fails the run; nothing is skipped, because resolved versions end up in URLs, JSON and paths.
+
+## D005: Toolcache layout and the node on PATH
+
+Tools live at `/opt/hostedtoolcache/<tool>/<version>/<arch>` with a sibling `<arch>.complete` marker, where `actions/toolkit` looks. The arch keys are `x64` and `arm64`: the same key names the directory and selects the checksum. act runs every JavaScript action with the image's `node` on PATH, and mounts a volume over `/opt/hostedtoolcache`. So the PATH node is a second copy of the default major under `/usr/local`, not a symlink into the toolcache.
+
+## D006: Docker from Ubuntu's archive
+
+The image ships `docker.io` with `docker-buildx` and `docker-compose-v2`, not Docker CE or moby. The drift check skips GitHub's `docker.components` because the package names do not compare.
+
+## D007: SSH host keys are pinned and verified
+
+Keys are listed in the toolset. A host with a `verify_url` must match a live fetch of that API byte for byte at build time; the build fails on a mismatch. There is no `ssh-keyscan` trust on first use.
+
+## D008: Publishing is manual, to GHCR only, behind a beta suffix
+
+Only a `workflow_dispatch` of `build.yml` publishes. Every tag carries `TAG_SUFFIX` (`-beta`) until cutover, when the suffix is cleared and the plain `:<version>` tags appear. There is no `latest`. The OCI source label links the package to this repo. This repo holds no Scaleway credentials: Codebahn's production registry is filled by a mirror workflow in the Codebahn workspace repo.
+
+## D009: Weekly bump as one rolling pull request
+
+`bump.yml` moves each tracked Go minor and Node major to its latest patch and never adds or drops a line. It builds and tests the bumped manifests itself, on amd64 and arm64, because a pull request opened with `GITHUB_TOKEN` gets no CI. The same run rebuilds on the current base image and regenerates the committed inventory. The workflow owns the `bump-toolcache` branch and force-pushes it, so there is one open proposal at a time.
+
+## D010: Weekly drift report against GitHub's hosted runners
+
+`drift.yml` diffs GitHub's toolset against ours (Go and Node lines, apt lists against the committed inventory, Docker plugins, `node.default`) and reports new Ubuntu releases. It keeps one rolling `upstream-drift` issue. A failed fetch or a missing inventory is an error, not an empty report. `node.default` differs on purpose (D005) and is reported for information.
+
+## D011: Local checks are the CI checks
+
+`lint.sh` is exactly what `lint.yml` runs, and `.claude/check` mirrors the pull request path of `build.yml`. Linters are installed pinned, so a runner image update cannot change the result: shfmt and actionlint as Go modules through the Go checksum database, shellcheck and hadolint as release binaries by SHA256. (Amended 2026-12-07: shellcheck used to come from the runner image.)
+
+## D012: Script tests never touch the network or the repo
+
+The tests under `ubuntu/scripts/tests` stub `curl` and `docker` with fixtures, and an unregistered URL fails the test. Each case runs in a scratch tree that mirrors the repo layout, so a script writes only inside it.

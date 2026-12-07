@@ -1,0 +1,104 @@
+name: Build runner images
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GHCR_IMAGE: ghcr.io/codebahn/runner-images/ubuntu
+  # Beta gate: every published tag carries this suffix until cutover (D008).
+  TAG_SUFFIX: -beta
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        ubuntu: ["24.04", "26.04"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read toolset
+        id: toolset
+        run: |
+          toolset=ubuntu/toolsets/ubuntu-${{ matrix.ubuntu }}.json
+          {
+            echo "codename=$(jq -r .codename "$toolset")"
+            echo "image_os=$(jq -r .image_os "$toolset")"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          platforms: linux/arm64
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build and load for testing
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ubuntu
+          build-args: |
+            UBUNTU_VERSION=${{ matrix.ubuntu }}
+            CODENAME=${{ steps.toolset.outputs.codename }}
+            IMAGE_OS=${{ steps.toolset.outputs.image_os }}
+          platforms: linux/amd64
+          load: true
+          pull: true
+          tags: test:${{ matrix.ubuntu }}
+          cache-from: type=gha,scope=${{ matrix.ubuntu }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.ubuntu }}
+
+      - name: Run tests
+        run: bash ubuntu/tests/run-all.sh test:${{ matrix.ubuntu }}
+
+      - name: Build and load arm64 for testing
+        if: github.event_name == 'workflow_dispatch'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ubuntu
+          build-args: |
+            UBUNTU_VERSION=${{ matrix.ubuntu }}
+            CODENAME=${{ steps.toolset.outputs.codename }}
+            IMAGE_OS=${{ steps.toolset.outputs.image_os }}
+          platforms: linux/arm64
+          load: true
+          pull: true
+          tags: test-arm64:${{ matrix.ubuntu }}
+          cache-from: type=gha,scope=${{ matrix.ubuntu }}
+
+      - name: Run arm64 tests
+        if: github.event_name == 'workflow_dispatch'
+        run: bash ubuntu/tests/run-all.sh test-arm64:${{ matrix.ubuntu }}
+
+      - name: Log in to GHCR
+        if: github.event_name == 'workflow_dispatch'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set push metadata
+        if: github.event_name == 'workflow_dispatch'
+        id: meta
+        run: echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Push multi-arch
+        if: github.event_name == 'workflow_dispatch'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ubuntu
+          build-args: |
+            UBUNTU_VERSION=${{ matrix.ubuntu }}
+            CODENAME=${{ steps.toolset.outputs.codename }}
+            IMAGE_OS=${{ steps.toolset.outputs.image_os }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}
+            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}-${{ steps.meta.outputs.date }}
+          cache-from: type=gha,scope=${{ matrix.ubuntu }}
