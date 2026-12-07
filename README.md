@@ -75,7 +75,7 @@ bash ubuntu/scripts/tests/run-all.sh
 
 `build.yml` runs the image build and tests for both `24.04` and `26.04`,
 `linux/amd64`, on PRs and `workflow_dispatch`. Only `workflow_dispatch`
-pushes multi-arch images to GHCR and Scaleway. `lint.yml` runs shellcheck,
+pushes multi-arch images to GHCR. `lint.yml` runs shellcheck,
 shfmt, hadolint and actionlint on PRs.
 
 ### Local act usage
@@ -86,10 +86,13 @@ act -P ubuntu-24.04=ghcr.io/codebahn/runner-images/ubuntu:24.04-beta
 
 ## Tagging scheme
 
-Both GHCR and Scaleway receive `<version>-beta` and `<version>-beta-YYYYMMDD`
-tags during the beta phase. No `latest` tag. The `-beta` suffix is the single
-`TAG_SUFFIX` env in `build.yml`; clearing it at cutover produces the plain
-`:<version>` tags the fork's `RunnerOS.Tag` resolves to.
+GHCR receives `<version>-beta` and `<version>-beta-YYYYMMDD` tags during the
+beta phase. No `latest` tag. The `-beta` suffix is the single `TAG_SUFFIX` env
+in `build.yml`; clearing it at cutover produces the plain `:<version>` tags.
+
+This repo holds no Scaleway credentials. Codebahn's production registry is
+filled by a mirror workflow in the Codebahn workspace repo, which copies a
+GHCR tag by digest.
 
 ## Linting
 

@@ -6,11 +6,8 @@ on:
 
 env:
   GHCR_IMAGE: ghcr.io/codebahn/runner-images/ubuntu
-  SCW_REGISTRY: rg.fr-par.scw.cloud
-  SCW_IMAGE: rg.fr-par.scw.cloud/codebahn-runner/ubuntu
-  # Beta gate: every published tag carries this suffix on both registries, so
-  # nothing touches the production tags the fork resolves. Clear it at cutover
-  # (see README, Tags).
+  # Beta gate: every published tag carries this suffix. Clear it at cutover
+  # (see README, Tagging scheme).
   TAG_SUFFIX: -beta
 
 jobs:
@@ -86,12 +83,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Log in to Scaleway
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
-        run: echo "$SCW_SECRET_KEY" | docker login "$SCW_REGISTRY" -u nologin --password-stdin
-
       - name: Set push metadata
         if: github.event_name == 'workflow_dispatch'
         id: meta
@@ -111,6 +102,4 @@ jobs:
           tags: |
             ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}
             ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}-${{ steps.meta.outputs.date }}
-            ${{ env.SCW_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}
-            ${{ env.SCW_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}-${{ steps.meta.outputs.date }}
           cache-from: type=gha,scope=${{ matrix.ubuntu }}
