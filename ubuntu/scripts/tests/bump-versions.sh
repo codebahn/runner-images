@@ -108,4 +108,69 @@ test_rejects_malformed_node_checksum() {
   assert_tracks node 24.20.0
 }
 
+test_never_downgrades_a_pin_ahead_of_the_manifest() {
+  setup
+  set_version go 1.26.8 1.26.9
+  set_version node 24.21.0 24.22.0
+  run_script bump-versions.sh "$TOOLSET"
+  assert_status 0
+  assert_stdout ""
+  assert_tracks go 1.26.9
+  assert_tracks node 24.22.0
+}
+
+without_versions() { # <manifest fixture> <jq select>: a copy of the manifest lacking the matching entries
+  jq "map(select($2 | not))" "$FIXTURES/$1" >"$CASE/$1"
+}
+
+test_fails_when_a_tracked_go_line_left_the_manifest() {
+  setup
+  without_versions go-versions-manifest.json '.version | startswith("1.26.")'
+  stub_url "$GO_MANIFEST_URL" "$CASE/go-versions-manifest.json"
+  run_script bump-versions.sh "$TOOLSET"
+  assert_status 1
+  assert_stderr_has "go 1.26 no longer in actions/go-versions manifest"
+}
+
+test_fails_when_a_tracked_node_line_left_the_manifest() {
+  setup
+  without_versions node-versions-manifest.json '.version | startswith("24.")'
+  stub_url "$NODE_MANIFEST_URL" "$CASE/node-versions-manifest.json"
+  run_script bump-versions.sh "$TOOLSET"
+  assert_status 1
+  assert_stderr_has "node 24 no longer in actions/node-versions manifest"
+}
+
+test_fails_without_an_official_go_checksum() {
+  setup
+  set_version go 1.26.8 1.26.7
+  without_versions go-dl.json '.version == "go1.26.8"'
+  stub_url "$GO_DL_URL" "$CASE/go-dl.json"
+  run_script bump-versions.sh "$TOOLSET"
+  assert_status 1
+  assert_stderr_has "no official checksum for go 1.26.8"
+  assert_tracks go 1.26.7
+}
+
+test_fails_without_an_official_node_checksum() {
+  setup
+  set_version node 24.21.0 24.20.0
+  printf '%064d  node-v24.21.0-linux-x64.tar.gz\n' 0 >"$CASE/shasums.txt"
+  stub_url "$NODE_SHASUMS_URL" "$CASE/shasums.txt"
+  run_script bump-versions.sh "$TOOLSET"
+  assert_status 1
+  assert_stderr_has "no official checksum for node 24.21.0"
+  assert_tracks node 24.20.0
+}
+
+test_rejects_malformed_node_manifest_versions() {
+  setup
+  jq '. + [{version: "24.22.0-rc.1", stable: true, files: []}]' "$FIXTURES/node-versions-manifest.json" >"$CASE/node-versions-manifest.json"
+  stub_url "$NODE_MANIFEST_URL" "$CASE/node-versions-manifest.json"
+  run_script bump-versions.sh "$TOOLSET"
+  assert_status 1
+  assert_stderr_has "malformed node version in manifest: 24.22.0-rc.1"
+  assert_tracks node 24.21.0
+}
+
 run_tests
