@@ -16,11 +16,12 @@ run() { docker run --rm "$IMAGE" bash -c "$1"; }
   echo "## OS"
   run 'cat /etc/os-release | grep -E "^(NAME|VERSION)="'
   echo
-  echo "## apt packages"
-  run 'dpkg-query -W' | awk '{print $1"="$2}' | sort
-  echo
   echo "## toolcache"
-  run 'find /opt/hostedtoolcache -mindepth 2 -maxdepth 2 -type d | sort'
+  run 'find /opt/hostedtoolcache -mindepth 2 -maxdepth 2 -type d | sort' | sed -e 's|^/opt/hostedtoolcache/||' -e 's|/| |'
+  echo
+  echo "## node on PATH"
+  echo "node $(run 'node --version')"
+  echo "npm $(run 'npm --version')"
   echo
   echo "## docker"
   run 'docker --version'
@@ -33,6 +34,15 @@ run() { docker run --rm "$IMAGE" bash -c "$1"; }
   echo
   echo "## yq"
   run 'yq --version'
+  echo
+  echo "## other tools"
+  run 'python3 --version'
+  echo "pipx $(run 'pipx --version')"
+  run 'gcc --version | head -1'
+  run 'jq --version'
+  echo
+  echo "## apt packages"
+  run 'dpkg-query -W' | awk '{print $1"="$2}' | sort
 } >"$OUT_FILE"
 
 echo "Wrote $OUT_FILE"

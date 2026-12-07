@@ -34,7 +34,7 @@ ubuntu/
     check-drift.sh           # used by drift.yml: apt, docker, toolcache, node.default, new releases
     tests/                   # curl-stubbed tests for the scripts above
 inventory/
-  ubuntu-24.04.txt           # committed package/version snapshot, refreshed by bump PRs
+  ubuntu-24.04.txt           # what the image holds: tool versions first, then every apt package; refreshed by bump PRs
   ubuntu-26.04.txt
 ```
 
