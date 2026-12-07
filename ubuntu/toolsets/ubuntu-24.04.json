@@ -18,7 +18,8 @@
       "software-properties-common",
       "libatomic1",
       "gawk",
-      "pipx"
+      "pipx",
+      "libicu-dev"
     ]
   },
   "docker": {

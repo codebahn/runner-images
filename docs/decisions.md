@@ -10,6 +10,8 @@ catthehacker's own names for the same facts (`IMAGE_OS`, `RUN_TOOL_CACHE`, `TOOL
 
 Dropped on purpose: `ACT_TOOLSDIRECTORY`, Node 20, the git PPA, packagecloud git-lfs, `/opt/acttoolcache`, `unminimize`, `sq`, `gnupg-agent`, `sshd`, arm/v7.
 
+(Amended 2026-12-07: the `packages.microsoft.com` apt source is dropped on purpose too. A job that needs `msodbcsql18` or `powershell` adds the source itself, as on any plain Ubuntu. .NET does not come from that source; `actions/setup-dotnet` downloads it and needs only ICU, which the toolset lists as `libicu-dev` because 26.04's `buildpack-deps` no longer pulls it in.)
+
 ## D002: `buildpack-deps` base, one installer per component
 
 The base is `buildpack-deps:<codename>`, which brings the compilers and dev headers catthehacker's image has. Each component has one bash installer, and the Dockerfile runs each as its own `RUN` so each is its own cached layer. hadolint's DL3059 (consecutive `RUN`) is switched off for that reason.
