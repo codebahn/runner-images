@@ -36,13 +36,6 @@
       "name": "go",
       "versions": [
         {
-          "version": "1.24.13",
-          "sha256": {
-            "x64": "1fc94b57134d51669c72173ad5d49fd62afb0f1db9bf3f798fd98ee423f8d730",
-            "arm64": "74d97be1cc3a474129590c67ebf748a96e72d9f3a2b6fef3ed3275de591d49b3"
-          }
-        },
-        {
           "version": "1.25.14",
           "sha256": {
             "x64": "a21ae5633a269bcd7e90cf767e48225633795e99d831742cbf3397064fee7712",
@@ -50,10 +43,17 @@
           }
         },
         {
-          "version": "1.26.8",
+          "version": "1.26.11",
           "sha256": {
-            "x64": "d0f743b33e8d8945e6b1f432edd15785c70507121d6e2a723b21285eddf8b57b",
-            "arm64": "211ffced9dcb9633a55eac6364816ec0ddd951389a740e88fa8b3337971bdda0"
+            "x64": "9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec",
+            "arm64": "6c2f29b458b5add0835f18b776f69c8881a6d88428f1484a6da55755e620757e"
+          }
+        },
+        {
+          "version": "1.27.4",
+          "sha256": {
+            "x64": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+            "arm64": "3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92"
           }
         }
       ]
@@ -62,24 +62,24 @@
       "name": "node",
       "versions": [
         {
-          "version": "22.23.2",
+          "version": "22.23.5",
           "sha256": {
-            "x64": "b294a556e639d64338823920e5866c21c02741742d2e1529ee1a225c1ec9252a",
-            "arm64": "013b59cfd2819703a6f4a14ab891fc46fc2a4e3f5bcd92de3fb4929b43e35b30"
+            "x64": "c54118104acc524633b5abe106bbf44a53126ec8b4e5fa105cb92b5d7de8a1a1",
+            "arm64": "8bd3dc69eee8f3f226315a80d7d1d4faccf217a4c8fae500168ac2e38f3bdba3"
           }
         },
         {
-          "version": "24.21.0",
+          "version": "24.23.0",
           "sha256": {
-            "x64": "6e1db87ef58b8819e5d5402eff1536491b18edd8eb7bee5ef7897876e88dc5ff",
-            "arm64": "724282c3b43aec998aa9527380465b45d229e021b58035f5f4f63095eabfe5d5"
+            "x64": "87245483164e626bcc267117435d5642609c53df37a26cc51d9545cc9956b49a",
+            "arm64": "bf65da170e4379961830989f2ae8e56cc537797ff836568da955ea66a267a7fd"
           }
         },
         {
-          "version": "26.10.0",
+          "version": "26.14.0",
           "sha256": {
-            "x64": "cb5c9ce9c80d7b8821e3a258543c71b939138cf17c74d5cc44bbe85d6dbc5ad8",
-            "arm64": "423a41bff8e2a2fa15e702fefe2919ef95823b2378744daccb8439302534b44f"
+            "x64": "a7fa9204c3f21869de0e3e6658ad8fbd119ade99de373d5791c3b72a7f34341c",
+            "arm64": "206121672327663b8b41d73a3a72bd412f4e5d336aad55cbdb3abe4af06787c7"
           }
         }
       ]
@@ -89,10 +89,10 @@
     "default": "24"
   },
   "yq": {
-    "version": "4.53.6",
+    "version": "4.54.3",
     "sha256": {
-      "x64": "c5f056448f973ae7d39b5401949648a78f2dc1947d6a8eb65be60d5c504b9385",
-      "arm64": "88a1016bc1d657375a35864e4f44b6f333df8ff97b559f51bba0adcb2169df09"
+      "x64": "129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973",
+      "arm64": "89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67"
     }
   },
   "ssh_known_hosts": [
