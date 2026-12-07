@@ -38,15 +38,15 @@ Keys are listed in the toolset. A host with a `verify_url` must match a live fet
 
 ## D008: Publishing is manual, to GHCR only, behind a beta suffix
 
-Only a `workflow_dispatch` of `build.yml` publishes. Every tag carries `TAG_SUFFIX` (`-beta`) until cutover, when the suffix is cleared and the plain `:<version>` tags appear. There is no `latest`. The OCI source label links the package to this repo. This repo holds no Scaleway credentials: Codebahn's production registry is filled by a mirror workflow in the Codebahn workspace repo.
+Only a `workflow_dispatch` of `build.yml` on `main` publishes; a dispatch of another branch builds and tests without pushing. Every tag carries `TAG_SUFFIX` (`-beta`) until cutover, when the suffix is cleared and the plain `:<version>` tags appear. There is no `latest`. The OCI source label links the package to this repo. This repo holds no Scaleway credentials: Codebahn's production registry is filled by a mirror workflow in the Codebahn workspace repo.
 
 ## D009: Weekly bump as one rolling pull request
 
-`bump.yml` moves each tracked Go minor and Node major to its latest patch and never adds or drops a line. It builds and tests the bumped manifests itself, on amd64 and arm64, because a pull request opened with `GITHUB_TOKEN` gets no CI. The same run rebuilds on the current base image and regenerates the committed inventory. The workflow owns the `bump-toolcache` branch and force-pushes it, so there is one open proposal at a time.
+`bump.yml` moves each tracked Go minor and Node major to its latest patch and never adds or drops a line. It builds and tests the bumped manifests itself, on amd64 and arm64, because a pull request opened with `GITHUB_TOKEN` gets no CI. The same run rebuilds on the current base image and regenerates the committed inventory. The workflow owns the `bump-toolcache` branch and force-pushes it, so there is one open proposal at a time. The rolling pull request is the open one from this repo's own branch; a pull request from a fork branch of the same name is never adopted. A pin that is ahead of the manifest is left alone, never moved back.
 
 ## D010: Weekly drift report against GitHub's hosted runners
 
-`drift.yml` diffs GitHub's toolset against ours (Go and Node lines, apt lists against the committed inventory, Docker plugins, `node.default`) and reports new Ubuntu releases. It keeps one rolling `upstream-drift` issue. A failed fetch or a missing inventory is an error, not an empty report. `node.default` differs on purpose (D005) and is reported for information.
+`drift.yml` diffs GitHub's toolset against ours (Go and Node lines, apt lists against the committed inventory, Docker plugins, `node.default`) and reports new Ubuntu releases. It keeps one rolling `upstream-drift` issue. Only an issue opened by the workflow's own token counts as that issue. A failed fetch or a missing inventory is an error, not an empty report. `node.default` differs on purpose (D005) and is reported for information.
 
 ## D011: Local checks are the CI checks
 

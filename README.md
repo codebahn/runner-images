@@ -32,6 +32,8 @@ ubuntu/
     generate-inventory.sh    # writes inventory/ubuntu-<version>.txt after build
     bump-versions.sh         # used by bump.yml: resolves versions, validates checksums
     check-drift.sh           # used by drift.yml: apt, docker, toolcache, node.default, new releases
+    rolling-pr.sh            # used by bump.yml: updates the bot's own open PR or opens one
+    drift-issue.sh           # used by drift.yml: updates, opens or closes the bot's own issue
     tests/                   # curl-stubbed tests for the scripts above
 inventory/
   ubuntu-24.04.txt           # what the image holds: tool versions first, then every apt package; refreshed by bump PRs
@@ -74,8 +76,9 @@ bash ubuntu/scripts/tests/run-all.sh
 ```
 
 `build.yml` runs the image build and tests for both `24.04` and `26.04`,
-`linux/amd64`, on PRs and `workflow_dispatch`. Only `workflow_dispatch`
-pushes multi-arch images to GHCR. `lint.yml` runs shellcheck,
+`linux/amd64`, on PRs and `workflow_dispatch`. Only a `workflow_dispatch`
+of `main` pushes multi-arch images to GHCR; a dispatch of any other branch
+builds and tests both architectures and pushes nothing. `lint.yml` runs shellcheck,
 shfmt, hadolint and actionlint on PRs.
 
 ### Local act usage

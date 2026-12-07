@@ -30,6 +30,10 @@ require_checksum() {
   fi
 }
 
+is_newer() { # <candidate> <current>: a pin ahead of a lagging manifest is never moved back (D009)
+  [[ "$1" != "$2" && "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" == "$1" ]]
+}
+
 update_toolcache_version() {
   local toolset="$1" tool="$2" old="$3" new="$4" x64="$5" arm64="$6"
   local tmp
@@ -62,7 +66,7 @@ bump_go_version() {
     echo "go $mm no longer in actions/go-versions manifest" >&2
     exit 1
   fi
-  [[ "$latest" == "$current" ]] && return 0
+  is_newer "$latest" "$current" || return 0
 
   x64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="amd64" and .kind=="archive") | .sha256' <<<"$GO_DL")
   arm64=$(jq -r --arg v "go$latest" '.[] | select(.version==$v) | .files[] | select(.os=="linux" and .arch=="arm64" and .kind=="archive") | .sha256' <<<"$GO_DL")
@@ -96,7 +100,7 @@ bump_node_version() {
     echo "node $major no longer in actions/node-versions manifest" >&2
     exit 1
   fi
-  [[ "$latest" == "$current" ]] && return 0
+  is_newer "$latest" "$current" || return 0
 
   shasums=$(curl -fsSL "https://nodejs.org/dist/v${latest}/SHASUMS256.txt")
   x64=$(awk -v f="node-v${latest}-linux-x64.tar.gz" '$2==f {print $1}' <<<"$shasums")

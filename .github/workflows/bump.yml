@@ -124,14 +124,6 @@ jobs:
           # replaces last week's unmerged proposal (D009).
           git push --force origin "$branch"
 
-          body="Automated weekly bump. Build, tests on amd64 and arm64, and inventory from [this run]($RUN_URL)."
-          existing=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')
-          if [[ -n "$existing" ]]; then
-            gh pr edit "$existing" --body "$body"
-          else
-            gh pr create \
-              --title "chore: weekly toolcache bump and inventory refresh" \
-              --body "$body" \
-              --base main \
-              --head "$branch"
-          fi
+          bash ubuntu/scripts/rolling-pr.sh "$branch" \
+            "chore: weekly toolcache bump and inventory refresh" \
+            "Automated weekly bump. Build, tests on amd64 and arm64, and inventory from [this run]($RUN_URL)."
