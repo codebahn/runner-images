@@ -35,3 +35,10 @@ RUN bash /opt/installers/install-go.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.js
 RUN bash /opt/installers/install-node.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
 RUN bash /opt/installers/install-yq.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
 RUN bash /opt/installers/install-ssh-keys.sh /opt/toolsets/ubuntu-${UBUNTU_VERSION}.json
+
+# Last, so a new version or commit rebuilds no layer above (D014).
+ARG IMAGE_VERSION=dev
+ARG REVISION=unknown
+ENV ImageVersion=${IMAGE_VERSION}
+LABEL org.opencontainers.image.version="${IMAGE_VERSION}" \
+      org.opencontainers.image.revision="${REVISION}"

@@ -36,9 +36,11 @@ The image ships `docker.io` with `docker-buildx` and `docker-compose-v2`, not Do
 
 Keys are listed in the toolset. A host with a `verify_url` must match a live fetch of that API byte for byte at build time; the build fails on a mismatch. There is no `ssh-keyscan` trust on first use.
 
-## D008: Publishing is manual, to GHCR only, behind a beta suffix
+## D008: Publishing is manual, to GHCR only
 
-Only a `workflow_dispatch` of `build.yml` on `main` publishes; a dispatch of another branch builds and tests without pushing. Every tag carries `TAG_SUFFIX` (`-beta`) until cutover, when the suffix is cleared and the plain `:<version>` tags appear. There is no `latest`. The OCI source label links the package to this repo. This repo holds no Scaleway credentials: Codebahn's production registry is filled by a mirror workflow in the Codebahn workspace repo.
+Only a `workflow_dispatch` of `build.yml` on `main` publishes; a dispatch of another branch builds and tests without pushing. Tags are the plain `:<version>` and `:<version>-YYYYMMDD.N` (D014). There is no `latest`. The OCI source label links the package to this repo. This repo holds no Scaleway credentials: Codebahn's production registry is filled by a mirror workflow in the Codebahn workspace repo.
+
+(Amended 2026-12-07: tags carried a `-beta` suffix until this date. The suffix is gone and the existing `-beta` tags stay, no longer updated. Publishing a tag here does not change what Codebahn's runners use: that happens when the Codebahn workspace pins a new digest for its runner VMs.)
 
 ## D009: Weekly bump as one rolling pull request
 
@@ -64,3 +66,11 @@ Two exceptions, each with a check in `ubuntu/tests/base.sh`:
 
 - `sudo` is classic sudo, not sudo-rs, which rejects flags workflows use (`sudo -E`). Installing the `sudo` package on a base without sudo-rs gives the classic one; the check catches a base image that changes that.
 - `libjitterentropy3-dev` is installed. Ubuntu's `libcrypto.pc` names `libjitterentropy.a` for static links and `libssl-dev` does not ship it (Launchpad bug 2158026), so anything linking OpenSSL statically fails without it. GitHub's image carries the same fix.
+
+## D014: Builds are versioned by date and run number
+
+A published build is `YYYYMMDD.N`: the UTC date and the run number of the `build.yml` run that pushed it. Semantic versions would not fit, because two builds of one commit a week apart hold different Ubuntu packages. GitHub's runner images and catthehacker's are dated for the same reason.
+
+Each publish pushes a moving tag (`24.04`) and a fixed one (`24.04-YYYYMMDD.N`). The run number keeps a second publish on the same day from overwriting the first. Production pins a digest; the fixed tag is the name people use for that digest.
+
+The image carries its version as `ImageVersion` in the environment, as GitHub's runners do, and as the `org.opencontainers.image.version` label. The `org.opencontainers.image.revision` label holds the commit. Every build step in a run gets the same two values, so the image that was tested is the image that is pushed. They are set at the end of the Dockerfile so they invalidate no cached layer. A local or pull request build is version `dev`.

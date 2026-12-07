@@ -84,7 +84,7 @@ shfmt, hadolint and actionlint on PRs.
 ### Local act usage
 
 ```
-act -P ubuntu-24.04=ghcr.io/codebahn/runner-images/ubuntu:24.04-beta
+act -P ubuntu-24.04=ghcr.io/codebahn/runner-images/ubuntu:24.04
 ```
 
 ## Moving a workflow from 24.04 to 26.04
@@ -105,9 +105,24 @@ What tends to break:
 
 ## Tagging scheme
 
-GHCR receives `<version>-beta` and `<version>-beta-YYYYMMDD` tags during the
-beta phase. No `latest` tag. The `-beta` suffix is the single `TAG_SUFFIX` env
-in `build.yml`; clearing it at cutover produces the plain `:<version>` tags.
+Each publish pushes two tags per Ubuntu version (D014):
+
+| Tag | Moves | Use |
+|---|---|---|
+| `24.04` | yes | The newest build. What a job's `container:` names. |
+| `24.04-20261207.57` | never | One build: the date and the workflow run number. |
+
+No `latest` tag. The `-beta` tags from the beta period stay in the registry
+and are no longer updated.
+
+Inside a job, `$ImageVersion` holds the build (`20261207.57`), as on GitHub's
+runners. On a pulled image, the `org.opencontainers.image.version` and
+`org.opencontainers.image.revision` labels give the build and the commit it
+was built from:
+
+```bash
+docker inspect --format '{{json .Config.Labels}}' ghcr.io/codebahn/runner-images/ubuntu:24.04
+```
 
 This repo holds no Scaleway credentials. Codebahn's production registry is
 filled by a mirror workflow in the Codebahn workspace repo, which copies a
