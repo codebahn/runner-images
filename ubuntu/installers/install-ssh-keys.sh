@@ -5,7 +5,7 @@ set -euo pipefail
 
 TOOLSET="${1:?usage: install-ssh-keys.sh <toolset.json>}"
 
-known_hosts=/etc/ssh/ssh_known_hosts
+known_hosts="${KNOWN_HOSTS_FILE:-/etc/ssh/ssh_known_hosts}"
 mkdir -p "$(dirname "$known_hosts")"
 : >"$known_hosts"
 
