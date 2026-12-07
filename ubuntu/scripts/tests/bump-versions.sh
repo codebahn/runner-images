@@ -2,7 +2,7 @@
 # Tests for bump-versions.sh against stubbed manifests: patch bumps stay
 # within the tracked go minor / node major, checksums come from go.dev and
 # nodejs.org, and every surprise is a hard failure (D009).
-# shellcheck disable=SC2317  # test_* functions are invoked by name from run_tests
+# shellcheck disable=SC2317,SC2329  # test_* functions are invoked by name from run_tests
 set -euo pipefail
 
 # shellcheck source-path=SCRIPTDIR

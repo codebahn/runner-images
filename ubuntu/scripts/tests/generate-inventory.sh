@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2317  # test_* functions are invoked by name from run_tests
+# shellcheck disable=SC2317,SC2329  # test_* functions are invoked by name from run_tests
 set -euo pipefail
 
 # shellcheck source-path=SCRIPTDIR
