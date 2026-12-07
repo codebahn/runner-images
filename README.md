@@ -87,6 +87,22 @@ shfmt, hadolint and actionlint on PRs.
 act -P ubuntu-24.04=ghcr.io/codebahn/runner-images/ubuntu:24.04-beta
 ```
 
+## Moving a workflow from 24.04 to 26.04
+
+The 26.04 image follows Ubuntu 26.04, as GitHub's `ubuntu-latest` does (D013).
+What tends to break:
+
+- `apt-key` is gone. Write keys to `/etc/apt/keyrings` and use `signed-by`.
+- Python is 3.14 (24.04: 3.12). Modules removed since then, such as `cgi`,
+  no longer import.
+- GCC is 15 and defaults to C23, which rejects some older C, such as
+  `typedef int bool;`. Pass `-std=gnu17` to build it unchanged.
+- Most coreutils (`ls`, `sort`, `date`, `stat`, `install`) are the Rust
+  rewrite; `cp`, `mv` and `rm` stay GNU. Rare flags can differ.
+- OpenSSL is 3.5 and OpenSSH is 10, which has no DSA keys.
+
+`sudo` is classic sudo on both images.
+
 ## Tagging scheme
 
 GHCR receives `<version>-beta` and `<version>-beta-YYYYMMDD` tags during the
