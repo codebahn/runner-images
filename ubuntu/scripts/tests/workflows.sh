@@ -66,8 +66,13 @@ test_the_version_is_the_date_and_the_run_number() {
 
 # shellcheck disable=SC2016  # the workflow expressions are matched literally
 test_the_fixed_tag_carries_the_version() {
-  grep -qF '${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}-${{ steps.version.outputs.version }}' "$WORKFLOWS/build.yml" ||
-    fail "no pushed tag ends in the image version"
+  grep -qF '${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}-${{ steps.version.outputs.version }}' "$WORKFLOWS/build.yml" ||
+    fail "no pushed tag is <ubuntu version>-<image version>"
+  grep -qxF '            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}' "$WORKFLOWS/build.yml" ||
+    fail "no pushed tag is the plain <ubuntu version>"
+  if grep -qiE 'beta|TAG_SUFFIX' "$WORKFLOWS/build.yml"; then
+    fail "build.yml still suffixes its tags; the beta ended (D008)"
+  fi
   if grep -q 'steps.meta.outputs.date' "$WORKFLOWS/build.yml"; then
     fail "a tag is still built from the bare date, which a second publish on the same day overwrites"
   fi

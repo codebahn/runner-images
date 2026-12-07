@@ -6,8 +6,6 @@ on:
 
 env:
   GHCR_IMAGE: ghcr.io/codebahn/runner-images/ubuntu
-  # Beta gate: every published tag carries this suffix until cutover (D008).
-  TAG_SUFFIX: -beta
 
 jobs:
   build:
@@ -104,6 +102,6 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}
-            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}${{ env.TAG_SUFFIX }}-${{ steps.version.outputs.version }}
+            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}
+            ${{ env.GHCR_IMAGE }}:${{ matrix.ubuntu }}-${{ steps.version.outputs.version }}
           cache-from: type=gha,scope=${{ matrix.ubuntu }}
