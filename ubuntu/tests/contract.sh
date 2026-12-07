@@ -55,6 +55,16 @@ done
 # shellcheck disable=SC2016  # $DEBIAN_FRONTEND expands inside docker exec, not here
 check_output "DEBIAN_FRONTEND=noninteractive" "noninteractive" run 'printf "%s" "$DEBIAN_FRONTEND"'
 
+# Which build a job ran on: GitHub's runners expose it as ImageVersion, and
+# the labels trace a pulled image back to its commit (D014).
+# shellcheck disable=SC2016  # $ImageVersion expands inside docker exec, not here
+image_version=$(run 'printf "%s" "$ImageVersion"')
+check "ImageVersion is set" test -n "$image_version"
+check_output "OCI version label equals ImageVersion" "$image_version" \
+  docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$IMAGE"
+check_output "OCI revision label is set" "?*" \
+  docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE"
+
 # OCI labels link the package to this repo (GHCR visibility follows the repo) (D008)
 check_output "OCI source label" "https://github.com/codebahn/runner-images" \
   docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "$IMAGE"

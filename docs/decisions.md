@@ -64,3 +64,11 @@ Two exceptions, each with a check in `ubuntu/tests/base.sh`:
 
 - `sudo` is classic sudo, not sudo-rs, which rejects flags workflows use (`sudo -E`). Installing the `sudo` package on a base without sudo-rs gives the classic one; the check catches a base image that changes that.
 - `libjitterentropy3-dev` is installed. Ubuntu's `libcrypto.pc` names `libjitterentropy.a` for static links and `libssl-dev` does not ship it (Launchpad bug 2158026), so anything linking OpenSSL statically fails without it. GitHub's image carries the same fix.
+
+## D014: Builds are versioned by date and run number
+
+A published build is `YYYYMMDD.N`: the UTC date and the run number of the `build.yml` run that pushed it. Semantic versions would not fit, because two builds of one commit a week apart hold different Ubuntu packages. GitHub's runner images and catthehacker's are dated for the same reason.
+
+Each publish pushes a moving tag (`24.04`) and a fixed one (`24.04-YYYYMMDD.N`), both with `TAG_SUFFIX` before the version while the beta lasts (D008). The run number keeps a second publish on the same day from overwriting the first. Production pins a digest; the fixed tag is the name people use for that digest.
+
+The image carries its version as `ImageVersion` in the environment, as GitHub's runners do, and as the `org.opencontainers.image.version` label. The `org.opencontainers.image.revision` label holds the commit. Every build step in a run gets the same two values, so the image that was tested is the image that is pushed. They are set at the end of the Dockerfile so they invalidate no cached layer. A local or pull request build is version `dev`.
