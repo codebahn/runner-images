@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# CI parity check: green here means green on the pull request.
+#
+# Mirrors lint.yml (./lint.sh) and build.yml's pull_request path: for each
+# Ubuntu version, build the amd64 image and run ubuntu/tests/run-all.sh
+# against it. The script tests (ubuntu/scripts/tests) run here too; they are
+# curl-stubbed and need no network.
+#
+# Not reproduced: the arm64 build and the GHCR push, which only run on
+# workflow_dispatch. CI builds with a GitHub Actions layer cache; here the
+# local docker cache is used, so a stale cached apt layer can hide a change
+# in the base image. Extra build flags go in DOCKER_BUILD_FLAGS (for example
+# --network=host on hosts where build containers cannot resolve DNS).
+#
+# usage: .claude/check [--quick]
+#   --quick  lint and script tests only (no image builds).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+quick=false
+[[ "${1:-}" == "--quick" ]] && quick=true
+
+step() { printf '\n==> %s\n' "$*"; }
+
+step "Lint (./lint.sh)"
+./lint.sh
+step "Script tests (ubuntu/scripts/tests/run-all.sh)"
+bash ubuntu/scripts/tests/run-all.sh
+
+if $quick; then
+  exit 0
+fi
+
+read -r -a build_flags <<<"${DOCKER_BUILD_FLAGS:-}"
+for toolset in ubuntu/toolsets/ubuntu-*.json; do
+  version="${toolset##*ubuntu-}"
+  version="${version%.json}"
+  step "Build and test ubuntu $version"
+  docker buildx build "${build_flags[@]}" \
+    --build-arg "UBUNTU_VERSION=$version" \
+    --build-arg "CODENAME=$(jq -r .codename "$toolset")" \
+    --build-arg "IMAGE_OS=$(jq -r .image_os "$toolset")" \
+    --load -t "test:$version" ubuntu/
+  bash ubuntu/tests/run-all.sh "test:$version"
+done
