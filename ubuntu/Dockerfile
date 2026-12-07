@@ -13,8 +13,10 @@ COPY toolsets/ /opt/toolsets/
 COPY installers/ /opt/installers/
 
 # Plain ENV, not entrypoint exports: act and forgejo-runner reach the image
-# through docker exec, which only sees ENV. USER/RUNNER_USER match catthehacker.
-ENV AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache \
+# through docker exec, which only sees ENV. USER/RUNNER_USER and
+# DEBIAN_FRONTEND match catthehacker: workflows run apt-get without setting it.
+ENV DEBIAN_FRONTEND=noninteractive \
+    AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache \
     RUNNER_TOOL_CACHE=/opt/hostedtoolcache \
     ImageOS=${IMAGE_OS} \
     USER=root \

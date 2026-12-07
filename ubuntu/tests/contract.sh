@@ -37,6 +37,11 @@ for var in USER RUNNER_USER; do
   check_output "$var=root" "root" run "printf '%s' \"\$$var\""
 done
 
+# apt must never prompt: a workflow's `apt-get install tzdata` would hang the
+# job. catthehacker sets this as image ENV, so workflows rely on it unset.
+# shellcheck disable=SC2016  # $DEBIAN_FRONTEND expands inside docker exec, not here
+check_output "DEBIAN_FRONTEND=noninteractive" "noninteractive" run 'printf "%s" "$DEBIAN_FRONTEND"'
+
 # OCI labels link the package to this repo (GHCR visibility follows the repo)
 check_output "OCI source label" "https://github.com/codebahn/runner-images" \
   docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "$IMAGE"
