@@ -55,3 +55,12 @@ Only a `workflow_dispatch` of `build.yml` on `main` publishes; a dispatch of ano
 ## D012: Script tests never touch the network or the repo
 
 The tests under `ubuntu/scripts/tests` stub `curl` and `docker` with fixtures, and an unregistered URL fails the test. Each case runs in a scratch tree that mirrors the repo layout, so a script writes only inside it.
+
+## D013: On 26.04 the image follows Ubuntu's platform, with two exceptions
+
+GitHub's `ubuntu-latest` is 26.04 since November 2026, so the 26.04 image keeps what Ubuntu 26.04 changed and a workflow written for GitHub behaves the same here: Rust coreutils (`ls`, `sort`, `date` and most others are uutils; `cp`, `mv` and `rm` stay GNU), no `apt-key`, Python 3.14, GCC 15 with C23 as the default, OpenSSL 3.5.
+
+Two exceptions, each with a check in `ubuntu/tests/base.sh`:
+
+- `sudo` is classic sudo, not sudo-rs, which rejects flags workflows use (`sudo -E`). Installing the `sudo` package on a base without sudo-rs gives the classic one; the check catches a base image that changes that.
+- `libjitterentropy3-dev` is installed. Ubuntu's `libcrypto.pc` names `libjitterentropy.a` for static links and `libssl-dev` does not ship it (Launchpad bug 2158026), so anything linking OpenSSL statically fails without it. GitHub's image carries the same fix.

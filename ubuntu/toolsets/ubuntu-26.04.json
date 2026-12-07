@@ -19,7 +19,8 @@
       "libatomic1",
       "gawk",
       "pipx",
-      "libicu-dev"
+      "libicu-dev",
+      "libjitterentropy3-dev"
     ]
   },
   "docker": {
