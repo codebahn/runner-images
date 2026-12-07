@@ -15,7 +15,7 @@ jobs:
 
       # shellcheck ships with the runner image. shfmt and actionlint are Go
       # modules, verified through the Go checksum database; hadolint is a
-      # release binary pinned by sha256.
+      # release binary pinned by sha256 (D011).
       - name: Install linters
         run: |
           go install mvdan.cc/sh/v3/cmd/shfmt@v3.10.0

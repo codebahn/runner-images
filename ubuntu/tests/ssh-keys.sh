@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Validates install-ssh-keys.sh: /etc/ssh/ssh_known_hosts contains the
-# toolset's pinned keys for each host.
 set -uo pipefail
 
 # shellcheck disable=SC2034  # used by lib.sh helpers

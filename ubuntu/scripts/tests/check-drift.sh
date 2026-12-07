@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Tests for check-drift.sh: toolcache version drift (both directions), apt
-# drift against inventory, docker plugin drift, node.default drift, new
-# Ubuntu releases, and error handling.
 # shellcheck disable=SC2317  # test_* functions are invoked by name from run_tests
 set -euo pipefail
 
@@ -23,7 +20,6 @@ setup() {
 
 test_no_drift_when_equal() {
   setup
-  # Match upstream's node.default (22) so there is no drift at all.
   patch_json "$TOOLSET" '.node.default = "22"'
   run_script check-drift.sh "$TOOLSET"
   assert_status 0
@@ -32,7 +28,6 @@ test_no_drift_when_equal() {
 
 test_go_line_github_added() {
   setup
-  # GitHub's upstream has 1.24 1.25 1.26; remove 1.26 from ours
   patch_json "$TOOLSET" 'del(.toolcache[] | select(.name=="go") | .versions[] | select(.version | startswith("1.26")))'
   run_script check-drift.sh "$TOOLSET"
   assert_status 0
@@ -41,7 +36,6 @@ test_go_line_github_added() {
 
 test_go_line_we_added() {
   setup
-  # Add a go 1.27 line to ours; GitHub doesn't have it
   patch_json "$TOOLSET" '(.toolcache[] | select(.name=="go") | .versions) += [{"version": "1.27.0", "sha256": {"x64": "a", "arm64": "b"}}]'
   run_script check-drift.sh "$TOOLSET"
   assert_status 0
@@ -50,7 +44,6 @@ test_go_line_we_added() {
 
 test_apt_package_missing_from_inventory() {
   setup
-  # Remove mercurial from the inventory
   sed -i '/^mercurial=/d' "$CASE/inventory/ubuntu-24.04.txt"
   run_script check-drift.sh "$TOOLSET"
   assert_status 0
@@ -59,7 +52,6 @@ test_apt_package_missing_from_inventory() {
 
 test_docker_plugin_drift() {
   setup
-  # Remove compose from our toolset
   patch_json "$TOOLSET" '(.docker.plugins) = [.docker.plugins[] | select(.cli != "compose")]'
   run_script check-drift.sh "$TOOLSET"
   assert_status 0
@@ -68,9 +60,7 @@ test_docker_plugin_drift() {
 
 test_node_default_differs() {
   setup
-  # Upstream is 22, ours is 24; expect informational line
   run_script check-drift.sh "$TOOLSET"
-  # Both fixtures agree on different defaults (upstream 22, ours 24)
   assert_status 0
   [[ "$STDOUT" == *"node.default"* ]] || fail "missing node.default drift line"
 }

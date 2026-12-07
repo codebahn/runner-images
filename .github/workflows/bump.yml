@@ -18,7 +18,7 @@ jobs:
         run: bash ubuntu/scripts/bump-versions.sh ubuntu/toolsets/*.json
 
       # The build jobs test exactly these manifests, bumped or not: a weekly
-      # rebuild also picks up buildpack-deps changes, which the inventory shows.
+      # rebuild also picks up buildpack-deps changes, which the inventory shows (D009).
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: toolsets
@@ -121,7 +121,7 @@ jobs:
           git add ubuntu/toolsets inventory
           git commit -m "chore: weekly toolcache bump and inventory refresh"
           # One rolling PR: this workflow owns the branch, so a force-push just
-          # replaces last week's unmerged proposal.
+          # replaces last week's unmerged proposal (D009).
           git push --force origin "$branch"
 
           body="Automated weekly bump. Build, tests on amd64 and arm64, and inventory from [this run]($RUN_URL)."

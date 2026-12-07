@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
-# Diffs GitHub's hosted-runner Ubuntu toolsets against ours. Reports:
-# - go/node versions they track that we don't, and vice versa
-# - apt packages in their vital/common/cmd lists that our inventory lacks
-# - docker plugins they ship that we don't, and vice versa
-# - node.default difference (informational; ours is pinned by decision)
-# - new Ubuntu releases with buildpack-deps tag availability
-# Prints a markdown report to stdout; empty output means no drift. Fetch
-# failures and missing inventory are hard errors.
+# Diffs GitHub's hosted-runner Ubuntu toolsets against ours and prints a
+# markdown report; empty output means no drift. Fetch failures and a missing
+# inventory are hard errors (D010).
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -30,7 +25,6 @@ for toolset in "$@"; do
     continue
   fi
 
-  # Inventory is required for apt drift checks.
   version="${toolset##*ubuntu-}"
   version="${version%.json}"
   inventory="$SCRIPT_DIR/../../inventory/ubuntu-${version}.txt"
@@ -45,7 +39,6 @@ for toolset in "$@"; do
     exit 1
   fi
 
-  # --- go/node version line comparison (both directions) ---
   for tool in go node; do
     case "$tool" in
       go) slice='split(".")[0:2] | join(".")' ;;
@@ -65,9 +58,8 @@ for toolset in "$@"; do
     fi
   done
 
-  # --- apt drift: upstream lists vs our installed packages ---
-  # Strip architecture qualifiers (e.g. libssl-dev:amd64 -> libssl-dev) so
-  # the package names match the upstream list.
+  # Strip architecture qualifiers (libssl-dev:amd64 -> libssl-dev) so the
+  # names match the upstream list (D010).
   installed=$(awk -F= '/^[a-z]/ && NF >= 2 {sub(/:.*/, "", $1); print $1}' "$inventory" | sort -u)
   for list in vital_packages common_packages cmd_packages; do
     their_pkgs=$(jq -r ".apt.${list}[]" <<<"$upstream" 2>/dev/null | sort -u) || continue
@@ -77,9 +69,8 @@ for toolset in "$@"; do
     fi
   done
 
-  # --- docker plugin drift ---
-  # Skip docker.components: we ship Ubuntu's docker.io, GitHub ships Docker CE;
-  # the package names are not comparable.
+  # docker.components is skipped: we ship Ubuntu's docker.io, GitHub ships
+  # Docker CE, and the package names are not comparable (D006).
   our_plugins=$(jq -r '.docker.plugins[].cli' "$toolset" | sort -u)
   their_plugins=$(jq -r '.docker.plugins[].plugin' <<<"$upstream" | sort -u)
   only_their_plugins=$(comm -13 <(echo "$our_plugins") <(echo "$their_plugins") | tr '\n' ' ')
@@ -91,7 +82,6 @@ for toolset in "$@"; do
     report+=$'\n'"- \`$toolset\`: we ship docker plugins ${only_our_plugins}that GitHub doesn't"
   fi
 
-  # --- node.default drift (informational) ---
   our_default=$(jq -r '.node.default' "$toolset")
   their_default=$(jq -r '.node.default' <<<"$upstream")
   if [[ "$our_default" != "$their_default" ]]; then
@@ -99,7 +89,6 @@ for toolset in "$@"; do
   fi
 done
 
-# --- new Ubuntu releases ---
 if ! gh_ubuntu_dir=$(curl -fsSL "https://api.github.com/repos/actions/runner-images/contents/images/ubuntu"); then
   echo "failed to fetch GitHub runner-images contents listing" >&2
   exit 1

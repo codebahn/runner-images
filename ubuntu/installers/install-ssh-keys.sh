@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Writes /etc/ssh/ssh_known_hosts from the toolset's ssh_known_hosts list.
-# For hosts with a verify_url, the pinned keys must match byte-identical
-# against a live API fetch (no ssh-keyscan TOFU); build fails on mismatch.
-# Usage: install-ssh-keys.sh <toolset.json>
+# Hosts with a verify_url must match a live API fetch byte for byte: no
+# ssh-keyscan TOFU, and the build fails on mismatch (D007).
 set -euo pipefail
 
 TOOLSET="${1:?usage: install-ssh-keys.sh <toolset.json>}"

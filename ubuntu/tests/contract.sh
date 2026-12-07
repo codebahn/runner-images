@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Validates the act/forgejo-runner seam contract against a built image. The
 # per-installer tests cover each component; this file is the one list of
-# what a runner relies on, so it stands alone.
+# what a runner relies on, so it stands alone (D001).
 set -uo pipefail
 
 # shellcheck disable=SC2034  # used by lib.sh helpers
@@ -12,18 +12,17 @@ setup
 detect_arch
 
 # act runs every JS action with the image's node on PATH, and mounts a volume
-# over /opt/hostedtoolcache, so that node must not resolve into the toolcache
+# over /opt/hostedtoolcache, so that node must not resolve into the toolcache (D005)
 default_major=$(jq -r '.node.default' "$TOOLSET")
 check_output "node $default_major on PATH" "v$default_major.*" run 'node --version'
 # shellcheck disable=SC2016  # single quotes are intentional: the case runs inside docker exec
 check "PATH node lives outside the toolcache" run 'case "$(readlink -f "$(command -v node)")" in /opt/hostedtoolcache/*) exit 1 ;; esac'
 
-# toolcache layout with .complete markers
 for tool in go node; do
   check "toolcache $tool has .complete marker for $ARCH" run "compgen -G '/opt/hostedtoolcache/$tool/*/$ARCH.complete'"
 done
 
-# toolcache env vars, set as image ENV so docker exec sees them
+# toolcache env vars, set as image ENV so docker exec sees them (D001)
 for var in AGENT_TOOLSDIRECTORY RUNNER_TOOL_CACHE; do
   check_output "$var=/opt/hostedtoolcache" "/opt/hostedtoolcache" run "printf '%s' \"\$$var\""
 done
@@ -32,32 +31,29 @@ image_os=$(jq -r '.image_os' "$TOOLSET")
 # shellcheck disable=SC2016  # $ImageOS expands inside docker exec, not here
 check_output "ImageOS matches toolset" "$image_os" run 'printf "%s" "$ImageOS"'
 
-# catthehacker parity: workflows read these to learn who they run as
+# catthehacker parity: workflows read these to learn who they run as (D001)
 for var in USER RUNNER_USER; do
   check_output "$var=root" "root" run "printf '%s' \"\$$var\""
 done
 
 # apt must never prompt: a workflow's `apt-get install tzdata` would hang the
-# job. catthehacker sets this as image ENV, so workflows rely on it unset.
+# job. catthehacker sets this as image ENV, so workflows rely on it unset (D001).
 # shellcheck disable=SC2016  # $DEBIAN_FRONTEND expands inside docker exec, not here
 check_output "DEBIAN_FRONTEND=noninteractive" "noninteractive" run 'printf "%s" "$DEBIAN_FRONTEND"'
 
-# OCI labels link the package to this repo (GHCR visibility follows the repo)
+# OCI labels link the package to this repo (GHCR visibility follows the repo) (D008)
 check_output "OCI source label" "https://github.com/codebahn/runner-images" \
   docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "$IMAGE"
 check_output "OCI licenses label" "MIT" \
   docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.licenses"}}' "$IMAGE"
 
-# docker CLI with buildx + compose
 check "docker buildx available" run 'docker buildx version'
 check "docker compose available" run 'docker compose version'
 
-# git + git-lfs with system hooks, safe.directory '*'
 check "git installed" run 'git --version'
 check "git-lfs installed" run 'git lfs version'
 check "git safe.directory '*' set system-wide" run "git config --system --get-all safe.directory | grep -qx '\*'"
 
-# ssh known_hosts for the forges a checkout may talk to
 known_hosts=$(run 'cat /etc/ssh/ssh_known_hosts' 2>/dev/null)
 while IFS= read -r host; do
   check "ssh known_hosts contains $host" grep -qF "$host " <<<"$known_hosts"

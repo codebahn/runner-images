@@ -4,7 +4,7 @@
 # discovery uses the actions/go-versions and actions/node-versions
 # manifests (parity with GitHub-hosted runners); checksums are fetched
 # independently from official upstream (go.dev, nodejs.org), not trusted
-# from the manifests.
+# from the manifests (D004).
 set -euo pipefail
 
 VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+$'
@@ -47,7 +47,6 @@ bump_go_version() {
 
   mm=$(cut -d. -f1,2 <<<"$current")
 
-  # Validate every version in the manifest for this minor line.
   while IFS= read -r v; do
     require_version go "$v"
   done < <(jq -r --arg mm "$mm" '
@@ -82,7 +81,6 @@ bump_node_version() {
 
   major=$(cut -d. -f1 <<<"$current")
 
-  # Validate every version in the manifest for this major line.
   while IFS= read -r v; do
     require_version node "$v"
   done < <(jq -r --arg major "$major" '

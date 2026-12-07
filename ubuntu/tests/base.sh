@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Validates install-base.sh: apt.extra packages installed, python usable the
-# way catthehacker's image left it, hostedtoolcache dir created.
 set -uo pipefail
 
 # shellcheck disable=SC2034  # used by lib.sh helpers

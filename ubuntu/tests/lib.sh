@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shared helpers for runner-image tests. Each test file starts one container
 # from the image under test and runs every assertion through `docker exec`,
-# the path act and forgejo-runner take (they never use the image entrypoint).
+# the path act and forgejo-runner take (they never use the image entrypoint) (D001).
 
 TESTS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
@@ -15,8 +15,7 @@ fail() {
   FAILED=1
 }
 
-# check <description> <command...>: passes when the command succeeds.
-check() {
+check() { # <description> <command...>: passes when the command succeeds
   local desc="$1"
   shift
   if "$@" >/dev/null 2>&1; then
@@ -26,9 +25,7 @@ check() {
   fi
 }
 
-# check_output <description> <glob> <command...>: passes when the command
-# succeeds and its stdout matches the glob.
-check_output() {
+check_output() { # <description> <glob> <command...>: passes when the command succeeds and stdout matches the glob
   local desc="$1" glob="$2" out
   shift 2
   # shellcheck disable=SC2053  # the glob is meant to be matched, not compared
@@ -63,8 +60,7 @@ resolve_toolset() {
   fi
 }
 
-# setup: what every test file needs before its first assertion.
-setup() {
+setup() { # what every test file needs before its first assertion
   require_image
   start_container
   resolve_toolset

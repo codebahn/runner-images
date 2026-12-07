@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Installs go versions from the toolset's toolcache manifest into
-# /opt/hostedtoolcache/go/<version>/<arch>, verifying per-arch SHA256.
 set -euo pipefail
 
 TOOLSET="${1:?usage: install-go.sh <toolset.json>}"

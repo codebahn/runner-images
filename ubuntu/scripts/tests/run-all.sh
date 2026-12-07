@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Runs every script test file in this directory; exits non-zero if any failed.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"

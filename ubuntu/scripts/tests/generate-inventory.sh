@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Tests for generate-inventory.sh: deterministic output (no timestamp), correct
-# header, and idempotency.
 # shellcheck disable=SC2317  # test_* functions are invoked by name from run_tests
 set -euo pipefail
 
@@ -8,7 +6,7 @@ set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-# Stub docker so the script doesn't need a real container.
+# Stub docker so the script doesn't need a real container (D012).
 docker() {
   local cmd="${*: -1}"
   case "$cmd" in

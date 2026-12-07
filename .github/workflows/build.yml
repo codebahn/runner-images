@@ -6,8 +6,7 @@ on:
 
 env:
   GHCR_IMAGE: ghcr.io/codebahn/runner-images/ubuntu
-  # Beta gate: every published tag carries this suffix. Clear it at cutover
-  # (see README, Tagging scheme).
+  # Beta gate: every published tag carries this suffix until cutover (D008).
   TAG_SUFFIX: -beta
 
 jobs:

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Generates a package/version inventory from a built runner image.
-# Usage: generate-inventory.sh <image:tag> <ubuntu-version>
 set -euo pipefail
 
 IMAGE="${1:?usage: generate-inventory.sh <image:tag> <ubuntu-version>}"

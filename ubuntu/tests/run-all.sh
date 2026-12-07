@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Runs every image test against one built image and fails if any test failed.
-# Usage: run-all.sh <image:tag>
 set -uo pipefail
 
 IMAGE="${1:?usage: run-all.sh <image:tag>}"

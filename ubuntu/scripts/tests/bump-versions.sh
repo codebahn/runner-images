@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for bump-versions.sh against stubbed manifests: patch bumps stay
 # within the tracked go minor / node major, checksums come from go.dev and
-# nodejs.org, and every surprise is a hard failure.
+# nodejs.org, and every surprise is a hard failure (D009).
 # shellcheck disable=SC2317  # test_* functions are invoked by name from run_tests
 set -euo pipefail
 
@@ -16,7 +16,7 @@ NODE_SHASUMS_URL=https://nodejs.org/dist/v24.21.0/SHASUMS256.txt
 
 # A toolset that is current against the stubbed manifests; tests wind one
 # version back to provoke a bump. The manifests also carry go 1.27 and node
-# 26, which a correct bump must ignore.
+# 26, which a correct bump must ignore (D009).
 setup() {
   new_case
   TOOLSET="$CASE/ubuntu/toolsets/ubuntu-24.04.json"
@@ -27,13 +27,12 @@ setup() {
   stub_url "$NODE_SHASUMS_URL" "$FIXTURES/node-shasums-24.21.0.txt"
 }
 
-# set_version <tool> <from> <to>: rewrites one tracked version in the toolset.
-set_version() {
+set_version() { # <tool> <from> <to>: rewrites one tracked version in the toolset
   patch_json "$TOOLSET" "(.toolcache[] | select(.name==\"$1\") | .versions[] | select(.version==\"$2\")).version = \"$3\""
 }
 
 # The fixture holds the real checksums for the versions the stubs resolve
-# to, so a correct bump brings the toolset back to exactly the fixture.
+# to, so a correct bump brings the toolset back to exactly the fixture (D012).
 assert_toolset_restored() {
   assert_eq "$(jq -S . "$TOOLSET")" "$(jq -S . "$FIXTURES/toolset-ubuntu-24.04.json")" "toolset matches the current fixture again"
 }
@@ -66,15 +65,14 @@ test_leaves_a_current_toolset_untouched() {
   fi
 }
 
-# assert_tracks <tool> <version>: the toolset still lists that version.
-assert_tracks() {
+assert_tracks() { # <tool> <version>: the toolset still lists that version
   if ! jq -e --arg t "$1" --arg v "$2" 'any(.toolcache[] | select(.name==$t) | .versions[]; .version==$v)' "$TOOLSET" >/dev/null; then
     fail "toolset no longer tracks $1 $2"
   fi
 }
 
 # Resolved versions end up in URLs, JSON and filesystem paths, so anything
-# but a plain X.Y.Z in the tracked line is fatal.
+# but a plain X.Y.Z in the tracked line is fatal (D004).
 test_rejects_malformed_manifest_versions() {
   local version
   for version in 1.26.9-rc1 '1.26.8/../x'; do
@@ -102,7 +100,6 @@ test_rejects_malformed_go_checksum() {
 test_rejects_malformed_node_checksum() {
   setup
   set_version node 24.21.0 24.20.0
-  # Both arches present so awk finds them; the x64 hash is too short.
   printf 'deadbeef  node-v24.21.0-linux-x64.tar.gz\n724282c3b43aec998aa9527380465b45d229e021b58035f5f4f63095eabfe5d5  node-v24.21.0-linux-arm64.tar.gz\n' >"$CASE/shasums.txt"
   stub_url "$NODE_SHASUMS_URL" "$CASE/shasums.txt"
   run_script bump-versions.sh "$TOOLSET"

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Installs git and git-lfs, sets safe.directory '*' and system LFS hooks.
 set -euo pipefail
 
 : "${1:?usage: install-git.sh <toolset.json>}"

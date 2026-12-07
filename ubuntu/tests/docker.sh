@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Validates install-docker.sh: docker CLI and docker.plugins from the toolset installed.
 set -uo pipefail
 
 # shellcheck disable=SC2034  # used by lib.sh helpers

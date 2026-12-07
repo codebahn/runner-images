@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI parity check: green here means green on the pull request.
+# CI parity check: green here means green on the pull request (D011).
 #
 # Mirrors lint.yml (./lint.sh) and build.yml's pull_request path: for each
 # Ubuntu version, build the amd64 image and run ubuntu/tests/run-all.sh

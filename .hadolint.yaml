@@ -1,5 +1,5 @@
 # One RUN per installer is the point of the layout (see README, Image
 # structure): each installer is its own cacheable layer, so DL3059
-# (consecutive RUN instructions) does not apply here.
+# (consecutive RUN instructions) does not apply here (D002).
 ignored:
   - DL3059

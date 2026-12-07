@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Shared helpers for the script tests: a scratch tree per test, a curl stub
 # that serves registered fixtures, and assertions on one script run. Test
-# files source this, define test_* functions and end with run_tests.
+# files source this, define test_* functions and end with run_tests (D012).
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# Exported so stubs running inside the script under test can serve fixtures.
+# Exported so stubs running inside the script under test can serve fixtures (D012).
 export FIXTURES="$SCRIPTS_DIR/tests/fixtures"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
@@ -20,7 +20,7 @@ fail() {
 }
 
 # Fresh scratch tree mirroring the repo layout, so a script copied into
-# ubuntu/scripts resolves ../../inventory inside the case, never in the repo.
+# ubuntu/scripts resolves ../../inventory inside the case, never in the repo (D012).
 new_case() {
   CASE=$(mktemp -d -p "$TMP")
   mkdir -p "$CASE/ubuntu/scripts" "$CASE/ubuntu/toolsets" "$CASE/inventory"
@@ -30,7 +30,7 @@ new_case() {
 
 # Registers the curl stub's answer for a URL: a body file and an HTTP status
 # (default 200). Later registrations win. The status "fail" simulates a
-# transport error.
+# transport error (D012).
 stub_url() {
   printf '%s\t%s\t%s\n' "$1" "${2:-/dev/null}" "${3:-200}" >>"$CASE/urls"
 }
@@ -38,7 +38,7 @@ stub_url() {
 # Stand-in for curl inside the script under test (exported below). It covers
 # the two call shapes the scripts use: "-fsSL URL" streams the body and fails
 # on HTTP errors, "-o /dev/null -w %{http_code} URL" prints the status.
-# Unregistered URLs fail loudly so no test can reach the network.
+# Unregistered URLs fail loudly so no test can reach the network (D012).
 curl() {
   local url="${*: -1}" u f s file="" status=""
   while IFS=$'\t' read -r u f s; do
@@ -65,8 +65,7 @@ curl() {
 }
 export -f curl
 
-# Rewrites a JSON file in place through a jq filter.
-patch_json() {
+patch_json() { # <file> <jq filter>: rewrites a JSON file in place
   local tmp
   tmp=$(mktemp -p "$CASE")
   jq "$2" "$1" >"$tmp"
@@ -74,7 +73,7 @@ patch_json() {
 }
 
 # Runs a script from a copy inside the case tree, capturing STATUS, STDOUT
-# and STDERR without tripping set -e in the test file.
+# and STDERR without tripping set -e in the test file (D012).
 run_script() {
   local script="$1"
   shift
@@ -100,9 +99,7 @@ assert_stderr_has() {
   fi
 }
 
-# Runs every test_* function defined in the sourcing file and exits with the
-# overall result.
-run_tests() {
+run_tests() { # runs every test_* function in the sourcing file, exits with the overall result
   local t
   for t in $(compgen -A function test_); do
     CURRENT_TEST=$t

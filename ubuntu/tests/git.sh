@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Validates install-git.sh: git + git-lfs installed, safe.directory '*' set, system LFS hooks configured.
 set -uo pipefail
 
 # shellcheck disable=SC2034  # used by lib.sh helpers

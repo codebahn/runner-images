@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Installs node versions from the toolset's toolcache manifest into
-# /opt/hostedtoolcache/node/<version>/<arch>, verifying per-arch SHA256, and
-# puts the default major version on PATH.
 set -euo pipefail
 
 TOOLSET="${1:?usage: install-node.sh <toolset.json>}"
@@ -17,7 +14,7 @@ while read -r version sha256; do
 
   # The PATH node is a second copy under /usr/local, not a symlink into the
   # toolcache: act mounts a volume over /opt/hostedtoolcache, which would
-  # leave a symlink dangling. Only bin, lib, include and share are unpacked.
+  # leave a symlink dangling. Only bin, lib, include and share are unpacked (D005).
   if [[ "$version" == "$DEFAULT_MAJOR".* ]]; then
     prefix="node-v${version}-linux-${ARCH}"
     tar -xzf "$tarball" --strip-components=1 --no-same-owner -C /usr/local \

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lints the shell scripts, the Dockerfile and the workflows. CI runs exactly
-# this, so a green local run means a green lint job. shfmt reads .editorconfig.
+# this, so a green local run means a green lint job. shfmt reads .editorconfig (D011).
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"

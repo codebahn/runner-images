@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Installs yq at the toolset's pinned version to /usr/local/bin/yq,
-# verifying per-arch SHA256.
 set -euo pipefail
 
 TOOLSET="${1:?usage: install-yq.sh <toolset.json>}"
