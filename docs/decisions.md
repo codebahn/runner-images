@@ -6,7 +6,9 @@ Append-only. Comments in this repo cite these by number.
 
 The contract is what act and forgejo-runner rely on, and `ubuntu/tests/contract.sh` is the one list of it. Both reach the image through `docker exec` and ignore the entrypoint, so everything a job needs is plain image `ENV`: `AGENT_TOOLSDIRECTORY`, `RUNNER_TOOL_CACHE`, `ImageOS`, `USER`, `RUNNER_USER` and `DEBIAN_FRONTEND=noninteractive`. The tests take the same path: one container per test file, every assertion through `docker exec`.
 
-Dropped on purpose: the `ssh.dev.azure.com` key, Node 20, the git PPA, packagecloud git-lfs, `/opt/acttoolcache`, `unminimize`, `sq`, `gnupg-agent`, `sshd`, arm/v7.
+catthehacker's own names for the same facts (`IMAGE_OS`, `RUN_TOOL_CACHE`, `TOOLCACHE`, `LSB_RELEASE`, `LSB_OS_VERSION`, `DEPLOYMENT_BASEPATH`) are set too, because scripts written against its image read them. (Amended 2026-12-07: these and the `ssh.dev.azure.com` host key were first dropped, then restored; each costs nothing and its absence breaks a job that relied on it.)
+
+Dropped on purpose: `ACT_TOOLSDIRECTORY`, Node 20, the git PPA, packagecloud git-lfs, `/opt/acttoolcache`, `unminimize`, `sq`, `gnupg-agent`, `sshd`, arm/v7.
 
 ## D002: `buildpack-deps` base, one installer per component
 

@@ -31,6 +31,20 @@ image_os=$(jq -r '.image_os' "$TOOLSET")
 # shellcheck disable=SC2016  # $ImageOS expands inside docker exec, not here
 check_output "ImageOS matches toolset" "$image_os" run 'printf "%s" "$ImageOS"'
 
+# catthehacker's names for the same facts: scripts written against its image
+# read these instead of the names actions use (D001).
+ubuntu_version=$(basename "$TOOLSET" .json)
+ubuntu_version=${ubuntu_version#ubuntu-}
+# shellcheck disable=SC2016  # the variables expand inside docker exec, not here
+{
+  check_output "IMAGE_OS matches toolset" "$image_os" run 'printf "%s" "$IMAGE_OS"'
+  check_output "RUN_TOOL_CACHE=/opt/hostedtoolcache" "/opt/hostedtoolcache" run 'printf "%s" "$RUN_TOOL_CACHE"'
+  check_output "TOOLCACHE=/opt/hostedtoolcache" "/opt/hostedtoolcache" run 'printf "%s" "$TOOLCACHE"'
+  check_output "LSB_RELEASE=$ubuntu_version" "$ubuntu_version" run 'printf "%s" "$LSB_RELEASE"'
+  check_output "LSB_OS_VERSION=${ubuntu_version/./}" "${ubuntu_version/./}" run 'printf "%s" "$LSB_OS_VERSION"'
+  check_output "DEPLOYMENT_BASEPATH=/opt/runner" "/opt/runner" run 'printf "%s" "$DEPLOYMENT_BASEPATH"'
+}
+
 # catthehacker parity: workflows read these to learn who they run as (D001)
 for var in USER RUNNER_USER; do
   check_output "$var=root" "root" run "printf '%s' \"\$$var\""

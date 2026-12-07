@@ -19,6 +19,12 @@ ENV DEBIAN_FRONTEND=noninteractive \
     AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache \
     RUNNER_TOOL_CACHE=/opt/hostedtoolcache \
     ImageOS=${IMAGE_OS} \
+    IMAGE_OS=${IMAGE_OS} \
+    RUN_TOOL_CACHE=/opt/hostedtoolcache \
+    TOOLCACHE=/opt/hostedtoolcache \
+    LSB_RELEASE=${UBUNTU_VERSION} \
+    LSB_OS_VERSION=${UBUNTU_VERSION/./} \
+    DEPLOYMENT_BASEPATH=/opt/runner \
     USER=root \
     RUNNER_USER=root
 
