@@ -46,17 +46,17 @@
           }
         },
         {
-          "version": "1.26.11",
+          "version": "1.26.12",
           "sha256": {
-            "x64": "9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec",
-            "arm64": "6c2f29b458b5add0835f18b776f69c8881a6d88428f1484a6da55755e620757e"
+            "x64": "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f",
+            "arm64": "f9d17b1a3568a74cf5ff519f43de64dd6b90460fb0fc875324b3df8aba991428"
           }
         },
         {
-          "version": "1.27.4",
+          "version": "1.27.5",
           "sha256": {
-            "x64": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
-            "arm64": "3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92"
+            "x64": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91",
+            "arm64": "6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb"
           }
         }
       ]
@@ -65,24 +65,24 @@
       "name": "node",
       "versions": [
         {
-          "version": "22.23.5",
+          "version": "22.24.0",
           "sha256": {
-            "x64": "c54118104acc524633b5abe106bbf44a53126ec8b4e5fa105cb92b5d7de8a1a1",
-            "arm64": "8bd3dc69eee8f3f226315a80d7d1d4faccf217a4c8fae500168ac2e38f3bdba3"
+            "x64": "041b90ba23e6cdf953295aa9eb437e4eba1e161eb492d52b63c1860ae428a463",
+            "arm64": "c43161714546e5d65752727747aa2cec49248b03429bc26d406a8c1b097cee85"
           }
         },
         {
-          "version": "24.23.0",
+          "version": "24.24.0",
           "sha256": {
-            "x64": "87245483164e626bcc267117435d5642609c53df37a26cc51d9545cc9956b49a",
-            "arm64": "bf65da170e4379961830989f2ae8e56cc537797ff836568da955ea66a267a7fd"
+            "x64": "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937",
+            "arm64": "b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8"
           }
         },
         {
-          "version": "26.14.0",
+          "version": "26.15.0",
           "sha256": {
-            "x64": "a7fa9204c3f21869de0e3e6658ad8fbd119ade99de373d5791c3b72a7f34341c",
-            "arm64": "206121672327663b8b41d73a3a72bd412f4e5d336aad55cbdb3abe4af06787c7"
+            "x64": "a531f5c08156828506cb0db029ef0ed4c4411482a2961763bcb1408ff2dbc0c0",
+            "arm64": "7fee839b2ac4e5f1ed4cf56c2e484b317e9ca8e06b7829fa10ba465a98251e67"
           }
         }
       ]
